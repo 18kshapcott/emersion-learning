@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>EMeRsion Learning</title>
+  <script src="accp-topics.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -74,7 +75,7 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
       for="diseaseStateFilter"
       class="mb-1 block text-sm font-semibold text-slate-300"
     >
-      Filter by Disease State
+      Filter by Clinical Topic
     </label>
 
     <select
@@ -83,7 +84,7 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
       class="w-full rounded border border-slate-700 bg-slate-800 p-2 text-white"
     >
       <option value="">
-        All Disease States
+        All Clinical Topics
       </option>
     </select>
   </div>
@@ -328,15 +329,29 @@ Use this section to customize the case:
 <input id="newTitle" placeholder="Students see the case title, avoid using the disease states assessed in the case." class="w-full p-2 bg-gray-600 rounded"/>
 
 <p class="font-semibold">
-Disease State Tags
+Clinical Topic / Disease State Tags
 </p>
+<label
+  for="topicTagSearch"
+  class="block text-sm font-semibold text-gray-200"
+>
+  Search Clinical Topics
+</label>
 
+<input
+  id="topicTagSearch"
+  type="search"
+  placeholder="Search ACCP clinical topics..."
+  oninput="filterTopicTagOptions(this)"
+  class="w-full rounded bg-gray-600 p-2 text-base text-white"
+>
+  
 <select
   id="tagSelector"
   class="w-full p-2 bg-gray-600 rounded">
 
   <option value="">
-    Select Disease State
+    Select Clinical Topic
   </option>
 
 </select>
@@ -1150,54 +1165,6 @@ const criticalElementOptions = [
   }
 
 ];
-
-const diseaseStateTags = [
-
-  // Cardiology
-  "Heart Failure",
-  "Hypertension",
-  "Hyperlipidemia",
-  "ASCVD Prevention",
-  "Coronary Artery Disease",
-  "Atrial Fibrillation",
-  "Acute Coronary Syndrome",
-
-  // Endocrine
-  "Type 2 Diabetes",
-  "Type 1 Diabetes",
-  "Hypothyroidism",
-  "Hyperthyroidism",
-
-  // Renal
-  "CKD",
-  "AKI",
-
-  // Pulmonary
-  "COPD",
-  "Asthma",
-
-  // Infectious Disease
-  "Community Acquired Pneumonia",
-  "Urinary Tract Infection",
-  "Sepsis",
-
-  // Women's Health
-  "Pregnancy",
-  "Nausea and Vomiting of Pregnancy",
-
-  // Neurology/Psych
-  "Stroke",
-  "Depression",
-  "Anxiety",
-
-  // GI
-  "GERD",
-
-  // General
-  "Medication Safety",
-  "Transitions of Care"
-
-];
   
 const cases = [
   {
@@ -1664,13 +1631,16 @@ function populateTagSelector() {
       "tagSelector"
     );
 
-if (!select) return;
+  if (!select) return;
 
-select.innerHTML = `
-  <option value="">
-    Select Disease State
-  </option>
-`;
+  const currentValue =
+    select.value;
+
+  select.innerHTML = `
+    <option value="">
+      Select Clinical Topic
+    </option>
+  `;
 
   diseaseStateTags.forEach(tag => {
 
@@ -1686,8 +1656,74 @@ select.innerHTML = `
 
   });
 
+  if (
+    diseaseStateTags.includes(
+      currentValue
+    )
+  ) {
+    select.value = currentValue;
+  }
+
 }
 
+function filterTopicTagOptions(input) {
+
+  const query =
+    String(input?.value || "")
+      .trim()
+      .toLowerCase();
+
+  const select =
+    document.getElementById(
+      "tagSelector"
+    );
+
+  if (!select) return;
+
+  Array.from(select.options)
+    .forEach(option => {
+
+      if (!option.value) {
+        option.hidden = false;
+        return;
+      }
+
+      const searchableText = [
+        option.textContent || "",
+        option.value || ""
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      option.hidden =
+        !searchableText.includes(query);
+
+    });
+
+  const firstVisibleOption =
+    Array.from(select.options)
+      .find(option =>
+        option.value &&
+        !option.hidden
+      );
+
+  if (
+    select.value &&
+    select.selectedOptions[0]?.hidden
+  ) {
+    select.value = "";
+  }
+
+  if (
+    query &&
+    firstVisibleOption
+  ) {
+    select.value =
+      firstVisibleOption.value;
+  }
+
+}
+  
 function populateDiseaseStateFilter() {
 
   const select =
@@ -1700,16 +1736,52 @@ function populateDiseaseStateFilter() {
   const currentValue =
     select.value;
 
+  const tagsUsedByCases =
+    new Set();
+
+  cases.forEach(caseRecord => {
+
+    if (
+      !Array.isArray(
+        caseRecord.tags
+      )
+    ) {
+      return;
+    }
+
+    caseRecord.tags.forEach(tag => {
+
+      if (
+        typeof tag === "string" &&
+        tag.trim()
+      ) {
+        tagsUsedByCases.add(
+          tag.trim()
+        );
+      }
+
+    });
+
+  });
+
+  const availableTags =
+    Array.from(tagsUsedByCases)
+      .sort((a, b) =>
+        a.localeCompare(b)
+      );
+
   select.innerHTML = `
     <option value="">
-      All Disease States
+      All Clinical Topics
     </option>
   `;
 
-  diseaseStateTags.forEach(tag => {
+  availableTags.forEach(tag => {
 
     const option =
-      document.createElement("option");
+      document.createElement(
+        "option"
+      );
 
     option.value = tag;
     option.textContent = tag;
@@ -1719,9 +1791,12 @@ function populateDiseaseStateFilter() {
   });
 
   if (
-    diseaseStateTags.includes(currentValue)
+    availableTags.includes(
+      currentValue
+    )
   ) {
-    select.value = currentValue;
+    select.value =
+      currentValue;
   }
 
 }
@@ -1749,6 +1824,16 @@ function addTag() {
   renderTags();
 
   selector.value = "";
+  const topicSearch =
+  document.getElementById(
+    "topicTagSearch"
+  );
+
+if (topicSearch) {
+  topicSearch.value = "";
+}
+
+populateTagSelector();
 }
 
 function renderTags() {
@@ -6000,35 +6085,38 @@ BAD:
     "keywords": "cost, copay, insurance"
   }
 }
-DISEASE-STATE TAG RULES
+========================
+CLINICAL TOPIC TAG RULES
+========================
 
-The tags field must be an array of standardized disease-state or clinical-topic strings.
+The tags field must be an array containing 1–5 standardized clinical-topic labels.
 
-Include 1–5 tags that best describe the case.
+Use ONLY labels from this approved list:
 
-Use only tags from the approved EMeRsion disease-state list.
+${diseaseStateTags.join("\n")}
 
-Do not create alternate abbreviations, spelling variations, or new labels.
+Do not abbreviate, reword, or change the capitalization or punctuation of these labels.
+
+Select only topics that meaningfully apply to the case.
 
 GOOD:
 
 "tags": [
-  "Heart Failure",
-  "Hypertension",
-  "Cardiology"
+  "Heart failure, chronic",
+  "Hypertension"
 ]
-
-BAD:
-
-"tags": "Heart Failure, Hypertension"
 
 BAD:
 
 "tags": [
   "HF",
   "CHF",
-  "heart failure"
+  "Heart Failure"
 ]
+
+BAD:
+
+"tags": "Heart failure, chronic, Hypertension"
 ========================
 CRITICAL ELEMENT KEYS (STRICT)
 ========================
@@ -6441,6 +6529,10 @@ Before returning the response confirm:
 - Keywords do not replace dedicated chart categories.
 - Every criticalElements key comes from the approved critical-element key list.
 - Do not create alternate spellings or labels.
+- tags is an array.
+- tags contains 1–5 clinical-topic labels.
+- Every tag exactly matches one label from the approved list.
+- No tag abbreviations or alternate labels are used.
 
 Return ONLY the JSON object.
 `;
