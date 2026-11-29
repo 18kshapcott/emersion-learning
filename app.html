@@ -3834,7 +3834,40 @@ function splitAndFixLinks(inputId) {
     .filter(url => url);
 }
 
+function enableQueryEnterKey() {
 
+  const queryInput =
+    document.getElementById(
+      "queryInput"
+    );
+
+  if (!queryInput) return;
+
+  queryInput.addEventListener(
+    "keydown",
+    event => {
+
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey &&
+        !event.isComposing
+      ) {
+
+        event.preventDefault();
+
+        const query =
+          queryInput.value.trim();
+
+        if (!query) return;
+
+        handleQuery();
+
+      }
+
+    }
+  );
+
+}
 
 function addCaseFull() {
 
@@ -7798,7 +7831,7 @@ addHintRow();
 addCriticalRow();
 addPearlRow();
 addSecondaryRow();
-
+enableQueryEnterKey();
 
 
 
