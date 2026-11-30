@@ -1259,6 +1259,99 @@ const criticalElementOptions = [
   }
 
 ];
+
+const criticalElementLabels = {
+
+  // CBC
+  wbc: "White Blood Cell Count",
+  rbc: "Red Blood Cell Count",
+  hgb: "Hemoglobin",
+  hct: "Hematocrit",
+  plt: "Platelets",
+  mcv: "MCV",
+
+  // Coag
+  pt: "Prothrombin Time (PT)",
+  inr: "INR",
+  aptt: "aPTT",
+
+  // Inflammation
+  esr: "ESR",
+  crp: "CRP",
+
+  // Chemistry
+  sodium: "Sodium",
+  potassium: "Potassium",
+  chloride: "Chloride",
+  bicarbonate: "Bicarbonate",
+  magnesium: "Magnesium",
+  calcium: "Calcium",
+  bun: "BUN",
+  creatinine: "Serum Creatinine",
+  egfr: "eGFR",
+  glucose: "Glucose",
+
+  // Liver
+  alt: "ALT",
+  ast: "AST",
+  alp: "Alkaline Phosphatase",
+  bilirubin: "Bilirubin",
+  albumin: "Albumin",
+  totalProtein: "Total Protein",
+  ggt: "GGT",
+
+  // Lipids
+  ldl: "LDL",
+  hdl: "HDL",
+  triglycerides: "Triglycerides",
+  totalcholesterol: "Total Cholesterol",
+  nonHdl: "Non-HDL Cholesterol",
+  apob: "ApoB",
+  lipoproteinA: "Lipoprotein(a)",
+
+  // Endocrine
+  a1c: "Hemoglobin A1c",
+  tsh: "TSH",
+  t3: "T3",
+  t4: "T4",
+  cortisol: "Cortisol",
+  insulin: "Insulin",
+  cpeptide: "C-Peptide",
+  vitaminD: "Vitamin D",
+
+  // Urine
+  ua: "Urinalysis",
+  microalbumin: "Microalbumin",
+  uacr: "Urine Albumin-Creatinine Ratio",
+
+  // Cardiology
+  troponin: "Troponin",
+  bnp: "BNP",
+  ntprobnp: "NT-proBNP",
+  digoxin: "Digoxin Level",
+  ejectionfraction: "Ejection Fraction",
+
+  // ID
+  cultures: "Cultures",
+  hiv: "HIV",
+  hepatitisB: "Hepatitis B",
+  hepatitisC: "Hepatitis C",
+
+  // Iron
+  iron: "Iron",
+  ferritin: "Ferritin",
+  tibc: "TIBC",
+  b12: "Vitamin B12",
+  folate: "Folate",
+
+  // Other
+  psa: "PSA",
+  hcg: "β-hCG",
+  ldh: "LDH",
+  uricAcid: "Uric Acid",
+  dDimer: "D-Dimer"
+
+};
   
 const cases = [
   {
@@ -2537,7 +2630,8 @@ if (
     </div>
   `);
 
-  sessionData.requestedElements.add("functional");
+sessionData.requestedElements.add("functional");
+sessionData.requestedElements.add("functionalstatus");
 
   return;
 }
@@ -5252,9 +5346,9 @@ const options =
         ${group.items
           .map(item => `
 
-            <option value="${item}">
-              ${item}
-            </option>
+<option value="${item}">
+  ${criticalElementLabels[item] || item}
+</option>
 
           `)
           .join("")}
