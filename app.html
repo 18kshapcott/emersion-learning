@@ -7962,7 +7962,7 @@ else if (queryCount > 12) queryStyle = "moderate";
 
 
 init();
-
+loadCasesFromServer();
 
 
 document.getElementById("importFile").addEventListener("change", function(event) {
@@ -7991,10 +7991,6 @@ document.getElementById("importFile").addEventListener("change", function(event)
 
 cases.push(importedCase);
 init();
-
-
-
-
 // 🔥 auto-load into builder
 loadCaseIntoBuilder(importedCase);
 
