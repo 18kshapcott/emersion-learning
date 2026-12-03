@@ -248,6 +248,83 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
 </button>
 
   <h2 class="text-lg font-bold">Case Builder</h2>
+
+<nav
+  class="sticky top-2 z-20 mb-4 flex flex-wrap gap-2 rounded-xl border border-slate-600 bg-slate-900/95 p-3 shadow-lg backdrop-blur"
+  aria-label="Case Builder sections"
+>
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-case-info')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Case Info
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-history')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    History
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-medications')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Medications
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-labs')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Labs
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-interview')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Interview
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-hints')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Hints
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-critical')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Critical Elements
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-problems')"
+    class="rounded bg-slate-700 px-3 py-2 text-sm hover:bg-slate-600"
+  >
+    Problems
+  </button>
+
+  <button
+    type="button"
+    onclick="scrollToBuilderSection('builder-save')"
+    class="rounded bg-green-700 px-3 py-2 text-sm hover:bg-green-600"
+  >
+    Validate & Save
+  </button>
+</nav>
   
 <hr class="border-gray-600 my-4">
 <p class="text-blue-300 text-sm font-semibold">AI Case Generator</p>
@@ -324,6 +401,11 @@ Use this section to customize the case:
         Import Case
       </button>
 
+<section
+  id="builder-case-info"
+  class="scroll-mt-24"
+>
+  
 <p class="font-semibold">Case Title</p>
 <input id="newTitle" placeholder="Students see the case title, avoid using the disease states assessed in the case." class="w-full p-2 bg-gray-600 rounded"/>
 
@@ -427,7 +509,10 @@ Clinical Topic / Disease State Tags
   placeholder="Describe the patient's current illness (timeline, symptoms, severity, progression)"
   class="w-full p-2 bg-gray-600 rounded mb-2">
 </textarea>
-
+<section
+  id="builder-history"
+  class="scroll-mt-24"
+>
   <!-- ✅ HISTORY -->
 <p class="font-semibold">Past Medical History</p>
 <input id="newPMH" placeholder="PMH (comma separated)" class="w-full p-2 bg-gray-600 rounded"/>
@@ -514,7 +599,10 @@ Functional Status
   <p class="font-semibold">Physical Exam</p>
   <textarea id="newPE" placeholder="Exam findings" class="w-full p-2 bg-gray-600 rounded"></textarea>
 
-
+<section
+  id="builder-medications"
+  class="scroll-mt-24"
+>
   <!-- ✅ MEDS -->
   <!-- ✅ HOME MEDICATIONS -->
 <p class="font-semibold">Home Medications</p>
@@ -534,7 +622,10 @@ Functional Status
   + Add Medication
 </button>
 
-
+<section
+  id="builder-labs"
+  class="scroll-mt-24"
+>
 <div class="flex items-center justify-between">
   <p class="font-semibold">Labs and Diagnostics</p>
   <button onclick="openLabHelp()" 
@@ -606,7 +697,11 @@ Paste a direct image link. Google Drive links will be converted automatically.
 </textarea>
 </p>
 
-
+<section
+  id="builder-interview"
+  class="scroll-mt-24"
+>
+  
 <div class="flex items-center justify-between">
   <p class="font-semibold">Case Parameters to Obtain Via Interview</p>
   <button onclick="openInterviewHelp()" 
@@ -714,7 +809,10 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Interview Factor
 </button>
 
-
+<section
+  id="builder-hints"
+  class="scroll-mt-24"
+>
 <div class="flex items-center justify-between">
   <p class="font-semibold">Hints</p>
   <button onclick="openHintGuide()" 
@@ -729,6 +827,11 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Hint
 </button>
 
+<section
+  id="builder-critical"
+  class="scroll-mt-24"
+>
+  
 <p class="font-semibold">Critical Elements</p>
   
 <details
@@ -788,7 +891,11 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Teaching Pearl
 </button>
 
-
+<section
+  id="builder-problems"
+  class="scroll-mt-24"
+>
+  
 <!-- ✅ DIAGNOSIS SECTION -->
 <p class="font-semibold text-lg mb-2 text-blue-300">Primary Problem</p>
 <details
@@ -882,6 +989,11 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Secondary Problem
 </button>
 
+<section
+  id="builder-save"
+  class="scroll-mt-24"
+>
+  
 <div
   id="caseValidationResults"
   class="hidden mb-3 rounded-xl border p-4"
@@ -5744,6 +5856,28 @@ function displayCaseValidation(
   panel.scrollIntoView({
     behavior: "smooth",
     block: "center"
+  });
+
+}
+
+function scrollToBuilderSection(sectionId) {
+
+  const section =
+    document.getElementById(
+      sectionId
+    );
+
+  if (!section) {
+    console.warn(
+      `Builder section not found: ${sectionId}`
+    );
+
+    return;
+  }
+
+  section.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
   });
 
 }
