@@ -888,6 +888,13 @@ Paste a direct image link. Google Drive links will be converted automatically.
   👁 Preview Case — Coming Soon
 </button>
 
+<div
+  id="caseValidationResults"
+  class="hidden rounded-xl border p-4"
+  role="alert"
+  aria-live="polite"
+></div>
+  
   <button onclick="addCaseFull()" class="w-full bg-green-500 p-2 rounded">
     Save Case
   </button>
@@ -5063,6 +5070,677 @@ if (userQuery) {
   );
 }
 
+// =====================================
+// PRE-SAVE CASE VALIDATION
+// =====================================
+
+function hasMeaningfulValue(value) {
+
+  if (
+    value === null ||
+    value === undefined
+  ) {
+    return false;
+  }
+
+  if (typeof value === "string") {
+    return value.trim().length > 0;
+  }
+
+  if (Array.isArray(value)) {
+    return value.some(
+      item =>
+        hasMeaningfulValue(item)
+    );
+  }
+
+  if (typeof value === "object") {
+    return Object.values(value).some(
+      item =>
+        hasMeaningfulValue(item)
+    );
+  }
+
+  return true;
+
+}
+
+
+function isCriticalElementAvailable(
+  caseData,
+  key
+) {
+
+  const normalizedKey =
+    String(key || "")
+      .trim()
+      .toLowerCase();
+
+  const labs =
+    caseData.labs || {};
+
+  /*
+    Normalize laboratory keys so fields such as
+    totalProtein and totalprotein still compare.
+  */
+  const normalizedLabKeys =
+    Object.keys(labs).map(
+      labKey =>
+        String(labKey)
+          .trim()
+          .toLowerCase()
+  );
+
+  if (
+    normalizedLabKeys.includes(
+      normalizedKey
+    )
+  ) {
+    return true;
+  }
+
+  const availabilityChecks = {
+
+    pmh:
+      () =>
+        Array.isArray(caseData.pmh) &&
+        caseData.pmh.length > 0,
+
+    medications:
+      () =>
+        (
+          Array.isArray(
+            caseData.medications
+          ) &&
+          caseData.medications.length > 0
+        ) ||
+        (
+          Array.isArray(
+            caseData.inpatientMeds
+          ) &&
+          caseData.inpatientMeds.length > 0
+        ),
+
+    interview:
+      () =>
+        caseData.interviewFactors &&
+        Object.keys(
+          caseData.interviewFactors
+        ).length > 0,
+
+    allergies:
+      () =>
+        Array.isArray(
+          caseData.allergies
+        ) &&
+        caseData.allergies.length > 0,
+
+    insurance:
+      () =>
+        hasMeaningfulValue(
+          caseData.insurance
+        ),
+
+    social:
+      () =>
+        hasMeaningfulValue(
+          caseData.socialHistory
+        ),
+
+    vitals:
+      () =>
+        hasMeaningfulValue(
+          caseData.physicalExam
+        ),
+
+    functionalstatus:
+      () =>
+        hasMeaningfulValue(
+          caseData.functionalStatus
+        ),
+
+    intakeoutput:
+      () =>
+        hasMeaningfulValue(
+          caseData.intakeOutput
+        ),
+
+    urineoutput:
+      () =>
+        hasMeaningfulValue(
+          caseData.intakeOutput
+            ?.urineOutput
+        ),
+
+    fluidbalance:
+      () =>
+        hasMeaningfulValue(
+          caseData.intakeOutput
+            ?.netBalance
+        )
+
+  };
+
+  const matchingCheck =
+    availabilityChecks[
+      normalizedKey
+    ];
+
+  if (matchingCheck) {
+    return matchingCheck();
+  }
+
+  /*
+    Custom critical elements cannot be
+    automatically verified, so they are
+    permitted rather than blocked.
+  */
+  return true;
+
+}
+
+
+function validateCaseBeforeSave(
+  caseData
+) {
+
+  const errors = [];
+  const warnings = [];
+
+  // =========================
+  // CASE IDENTITY
+  // =========================
+
+  if (
+    !hasMeaningfulValue(
+      caseData.displayTitle
+    )
+  ) {
+    errors.push(
+      "Enter a student-facing case title."
+    );
+  }
+
+  if (
+    !hasMeaningfulValue(
+      caseData.name
+    ) ||
+    caseData.name === "New Patient"
+  ) {
+    warnings.push(
+      "Enter a realistic patient name."
+    );
+  }
+
+  if (
+    !hasMeaningfulValue(
+      caseData.setting
+    )
+  ) {
+    errors.push(
+      "Select a healthcare setting."
+    );
+  }
+
+  if (
+    !hasMeaningfulValue(
+      caseData.chiefComplaint
+    )
+  ) {
+    warnings.push(
+      "Add a chief complaint."
+    );
+  }
+
+  if (
+    !hasMeaningfulValue(
+      caseData.intro
+    )
+  ) {
+    warnings.push(
+      "Add a student-facing case introduction."
+    );
+  }
+
+  if (
+    !hasMeaningfulValue(
+      caseData.hpi
+    )
+  ) {
+    warnings.push(
+      "Add a history of present illness."
+    );
+  }
+
+  // =========================
+  // CLINICAL-TOPIC TAGS
+  // =========================
+
+  if (
+    !Array.isArray(caseData.tags) ||
+    caseData.tags.length === 0
+  ) {
+    warnings.push(
+      "Add at least one ACCP clinical-topic tag so users can find the case."
+    );
+  }
+
+  if (
+    Array.isArray(caseData.tags) &&
+    caseData.tags.length > 5
+  ) {
+    warnings.push(
+      "The case has more than five clinical-topic tags. Consider retaining only the most relevant topics."
+    );
+  }
+
+  // =========================
+  // LABORATORY DATA
+  // =========================
+
+  const labCount =
+    Object.keys(
+      caseData.labs || {}
+    ).length;
+
+  if (labCount === 0) {
+    warnings.push(
+      "No laboratory or diagnostic values have been added."
+    );
+  }
+
+  // =========================
+  // INTERVIEW FACTORS
+  // =========================
+
+  const interviewFactors =
+    Object.values(
+      caseData.interviewFactors || {}
+    );
+
+  if (
+    interviewFactors.length < 3
+  ) {
+    warnings.push(
+      "Consider adding at least three patient interview factors."
+    );
+  }
+
+  interviewFactors.forEach(
+    (factor, index) => {
+
+      const label =
+        `Interview factor ${index + 1}`;
+
+      if (
+        !hasMeaningfulValue(
+          factor.question
+        )
+      ) {
+        errors.push(
+          `${label} is missing its interview question.`
+        );
+      }
+
+      if (
+        !hasMeaningfulValue(
+          factor.response
+        )
+      ) {
+        errors.push(
+          `${label} is missing the patient response.`
+        );
+      }
+
+      if (
+        !Array.isArray(
+          factor.keywords
+        ) ||
+        factor.keywords.length === 0
+      ) {
+        warnings.push(
+          `${label} has no recognition keywords. Learner questions may not trigger the response.`
+        );
+      }
+
+    }
+  );
+
+  // =========================
+  // HINTS AND TEACHING PEARLS
+  // =========================
+
+  if (
+    !Array.isArray(caseData.hints) ||
+    caseData.hints.length === 0
+  ) {
+    warnings.push(
+      "No learner hints have been added."
+    );
+  } else if (
+    caseData.hints.length < 3
+  ) {
+    warnings.push(
+      "Consider adding at least three progressively specific hints."
+    );
+  }
+
+  if (
+    !Array.isArray(
+      caseData.teachingPearls
+    ) ||
+    caseData.teachingPearls.length === 0
+  ) {
+    warnings.push(
+      "No teaching pearls have been added."
+    );
+  }
+
+  // =========================
+  // CRITICAL ELEMENTS
+  // =========================
+
+  const criticalEntries =
+    Object.entries(
+      caseData.criticalElements || {}
+    );
+
+  if (
+    criticalEntries.length === 0
+  ) {
+    errors.push(
+      "Add at least one critical element. Critical elements contribute to learner scoring."
+    );
+  } else if (
+    criticalEntries.length < 3
+  ) {
+    warnings.push(
+      "Consider adding at least three critical elements."
+    );
+  }
+
+  criticalEntries.forEach(
+    ([key, value]) => {
+
+      const displayLabel =
+        criticalElementLabels?.[key] ||
+        key;
+
+      const points =
+        Number(
+          value?.points || 0
+        );
+
+      if (
+        !Number.isFinite(points) ||
+        points <= 0
+      ) {
+        errors.push(
+          `${displayLabel} must have a point value greater than zero.`
+        );
+      }
+
+      if (
+        !hasMeaningfulValue(
+          value?.feedback
+        )
+      ) {
+        warnings.push(
+          `${displayLabel} has no faculty feedback explaining why it is important.`
+        );
+      }
+
+      if (
+        !isCriticalElementAvailable(
+          caseData,
+          key
+        )
+      ) {
+        errors.push(
+          `${displayLabel} is marked as critical, but the corresponding information is not present in the case.`
+        );
+      }
+
+    }
+  );
+
+  // =========================
+  // PROBLEMS AND ANSWER KEY
+  // =========================
+
+  const problems =
+    Array.isArray(caseData.problems)
+      ? caseData.problems
+      : [];
+
+  if (problems.length === 0) {
+    errors.push(
+      "Add at least one clinical problem."
+    );
+  }
+
+  const primaryProblems =
+    problems.filter(
+      problem =>
+        problem.type === "primary"
+    );
+
+  if (
+    primaryProblems.length === 0
+  ) {
+    errors.push(
+      "Add a primary clinical problem."
+    );
+  }
+
+  if (
+    primaryProblems.length > 1
+  ) {
+    warnings.push(
+      "More than one problem is marked as primary."
+    );
+  }
+
+  problems.forEach(
+    (problem, index) => {
+
+      const problemLabel =
+        hasMeaningfulValue(
+          problem.disease
+        )
+          ? problem.disease
+          : `Problem ${index + 1}`;
+
+      if (
+        !hasMeaningfulValue(
+          problem.disease
+        )
+      ) {
+        errors.push(
+          `Problem ${index + 1} is missing its disease state or condition.`
+        );
+      }
+
+      const diagnosisPoints =
+        Number(
+          problem.points || 0
+        );
+
+      if (
+        !Number.isFinite(
+          diagnosisPoints
+        ) ||
+        diagnosisPoints <= 0
+      ) {
+        errors.push(
+          `${problemLabel} must have diagnosis points greater than zero.`
+        );
+      }
+
+      if (
+        !Array.isArray(
+          problem.acceptableAnswers
+        ) ||
+        problem.acceptableAnswers.length === 0
+      ) {
+        errors.push(
+          `${problemLabel} needs at least one acceptable answer for diagnosis matching.`
+        );
+      }
+
+      if (
+        !Array.isArray(
+          problem.plan?.expected
+        ) ||
+        problem.plan.expected.length === 0
+      ) {
+        warnings.push(
+          `${problemLabel} has no expected treatment-plan recommendations.`
+        );
+      }
+
+      if (
+        !Array.isArray(
+          problem.monitoring?.expected
+        ) ||
+        problem.monitoring.expected.length === 0
+      ) {
+        warnings.push(
+          `${problemLabel} has no expected monitoring recommendations.`
+        );
+      }
+
+    }
+  );
+
+  return {
+    isValid:
+      errors.length === 0,
+
+    errors,
+    warnings
+  };
+
+}
+
+
+function displayCaseValidation(
+  validation
+) {
+
+  const panel =
+    document.getElementById(
+      "caseValidationResults"
+    );
+
+  if (!panel) return;
+
+  panel.classList.remove(
+    "hidden",
+    "border-red-500",
+    "bg-red-950/30",
+    "border-amber-500",
+    "bg-amber-950/30",
+    "border-green-500",
+    "bg-green-950/30"
+  );
+
+  const errorsHtml =
+    validation.errors.length
+      ? `
+        <section>
+          <h3 class="font-bold text-red-300">
+            Cannot save yet
+          </h3>
+
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-red-100">
+            ${validation.errors
+              .map(error => `
+                <li>
+                  ${escapeFacultyHtml(error)}
+                </li>
+              `)
+              .join("")}
+          </ul>
+        </section>
+      `
+      : "";
+
+  const warningsHtml =
+    validation.warnings.length
+      ? `
+        <section class="${
+          validation.errors.length
+            ? "mt-4"
+            : ""
+        }">
+          <h3 class="font-bold text-amber-300">
+            Recommended review
+          </h3>
+
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-100">
+            ${validation.warnings
+              .map(warning => `
+                <li>
+                  ${escapeFacultyHtml(warning)}
+                </li>
+              `)
+              .join("")}
+          </ul>
+        </section>
+      `
+      : "";
+
+  if (validation.errors.length) {
+
+    panel.classList.add(
+      "border-red-500",
+      "bg-red-950/30"
+    );
+
+    panel.innerHTML =
+      errorsHtml +
+      warningsHtml;
+
+  } else if (
+    validation.warnings.length
+  ) {
+
+    panel.classList.add(
+      "border-amber-500",
+      "bg-amber-950/30"
+    );
+
+    panel.innerHTML = `
+      <p class="mb-3 font-semibold text-amber-200">
+        The case can be saved, but review these items first.
+      </p>
+
+      ${warningsHtml}
+    `;
+
+  } else {
+
+    panel.classList.add(
+      "border-green-500",
+      "bg-green-950/30"
+    );
+
+    panel.innerHTML = `
+      <p class="font-semibold text-green-300">
+        ✓ Validation passed. The case is ready to save.
+      </p>
+    `;
+
+  }
+
+  panel.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+}
+  
 function addCaseFull() {
 
   function splitInput(id) {
