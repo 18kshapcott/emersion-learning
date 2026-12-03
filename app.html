@@ -2146,6 +2146,514 @@ function matchTerm(input, term) {
   return new RegExp(pattern).test(input);
 }
 
+// =====================================
+// FACULTY REVIEW DISPLAY HELPERS
+// =====================================
+
+function escapeFacultyHtml(value) {
+
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+
+}
+
+
+function formatFacultyLabel(key) {
+
+  const knownLabels = {
+
+    adl: "Activities of Daily Living",
+    iadl: "Instrumental Activities of Daily Living",
+    caregiverSupport: "Caregiver Support",
+    fallHistory: "Fall History",
+    additionalNotes: "Additional Notes",
+
+    oralIntake: "Oral Intake",
+    ivIntake: "IV Intake",
+    urineOutput: "Urine Output",
+    netBalance: "Net Fluid Balance",
+    notes: "Notes",
+
+    maritalStatus: "Marital Status",
+    livingSituation: "Living Situation",
+
+    bp: "Blood Pressure",
+    hr: "Heart Rate",
+    temp: "Temperature",
+    spo2: "Oxygen Saturation",
+    bmi: "BMI",
+
+    current: "Current Value",
+    history: "Previous Values",
+
+    therapyDuration: "Therapy Duration",
+    lastGiven: "Last Given",
+
+    question: "Interview Question",
+    response: "Patient Response",
+    keywords: "Recognition Keywords"
+
+  };
+
+  if (knownLabels[key]) {
+    return knownLabels[key];
+  }
+
+  return String(key || "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, character =>
+      character.toUpperCase()
+    );
+
+}
+
+
+function renderFacultyEmpty(
+  message = "Not provided"
+) {
+
+  return `
+    <p class="text-sm italic text-slate-400">
+      ${escapeFacultyHtml(message)}
+    </p>
+  `;
+
+}
+
+
+function renderFacultyList(
+  items,
+  emptyMessage = "None provided"
+) {
+
+  if (
+    !Array.isArray(items) ||
+    items.length === 0
+  ) {
+    return renderFacultyEmpty(
+      emptyMessage
+    );
+  }
+
+  return `
+    <ul class="list-disc space-y-1 pl-5 text-slate-200">
+      ${items.map(item => `
+        <li>
+          ${escapeFacultyHtml(item)}
+        </li>
+      `).join("")}
+    </ul>
+  `;
+
+}
+
+
+function renderFacultyObject(
+  object,
+  emptyMessage = "Not provided"
+) {
+
+  if (
+    !object ||
+    typeof object !== "object" ||
+    Array.isArray(object) ||
+    Object.keys(object).length === 0
+  ) {
+    return renderFacultyEmpty(
+      emptyMessage
+    );
+  }
+
+  return `
+    <dl class="grid grid-cols-1 gap-3 md:grid-cols-2">
+      ${Object.entries(object)
+        .filter(([, value]) =>
+          value !== null &&
+          value !== undefined &&
+          value !== ""
+        )
+        .map(([key, value]) => {
+
+          const label =
+            formatFacultyLabel(key);
+
+          let displayedValue = "";
+
+          if (Array.isArray(value)) {
+
+            displayedValue =
+              renderFacultyList(value);
+
+          } else if (
+            typeof value === "object"
+          ) {
+
+            displayedValue =
+              renderFacultyObject(value);
+
+          } else {
+
+            displayedValue = `
+              <p class="mt-1 whitespace-pre-wrap text-slate-200">
+                ${escapeFacultyHtml(value)}
+              </p>
+            `;
+
+          }
+
+          return `
+            <div class="rounded-lg border border-slate-700 bg-slate-900/60 p-3">
+              <dt class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                ${escapeFacultyHtml(label)}
+              </dt>
+
+              <dd>
+                ${displayedValue}
+              </dd>
+            </div>
+          `;
+
+        })
+        .join("")}
+    </dl>
+  `;
+
+}
+
+
+function renderFacultyLabs(labs) {
+
+  if (
+    !labs ||
+    typeof labs !== "object" ||
+    Object.keys(labs).length === 0
+  ) {
+    return renderFacultyEmpty(
+      "No laboratory data provided"
+    );
+  }
+
+  return `
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      ${Object.entries(labs)
+        .map(([labName, labData]) => {
+
+          const label =
+            criticalElementLabels?.[labName] ||
+            formatFacultyLabel(labName);
+
+          if (
+            labData &&
+            typeof labData === "object" &&
+            !Array.isArray(labData)
+          ) {
+
+            const history =
+              Array.isArray(labData.history)
+                ? labData.history
+                : [];
+
+            return `
+              <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-3">
+
+                <h5 class="font-semibold text-blue-200">
+                  ${escapeFacultyHtml(label)}
+                </h5>
+
+                <p class="mt-2 text-slate-100">
+                  <span class="font-semibold">
+                    Current:
+                  </span>
+
+                  ${escapeFacultyHtml(
+                    labData.current || "Not provided"
+                  )}
+                </p>
+
+                ${
+                  history.length
+                    ? `
+                      <div class="mt-3">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          Previous Values
+                        </p>
+
+                        <ul class="mt-1 space-y-1 text-sm text-slate-300">
+                          ${history.map(item => `
+                            <li>
+                              ${escapeFacultyHtml(
+                                item.value || ""
+                              )}
+
+                              ${
+                                item.date
+                                  ? ` (${escapeFacultyHtml(item.date)})`
+                                  : ""
+                              }
+                            </li>
+                          `).join("")}
+                        </ul>
+                      </div>
+                    `
+                    : ""
+                }
+
+              </article>
+            `;
+
+          }
+
+          return `
+            <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-3">
+
+              <h5 class="font-semibold text-blue-200">
+                ${escapeFacultyHtml(label)}
+              </h5>
+
+              <p class="mt-2 whitespace-pre-wrap text-slate-100">
+                ${escapeFacultyHtml(
+                  labData || "Not provided"
+                )}
+              </p>
+
+            </article>
+          `;
+
+        })
+        .join("")}
+    </div>
+  `;
+
+}
+
+
+function renderFacultyInterviewFactors(
+  factors
+) {
+
+  if (
+    !factors ||
+    typeof factors !== "object" ||
+    Object.keys(factors).length === 0
+  ) {
+    return renderFacultyEmpty(
+      "No interview factors provided"
+    );
+  }
+
+  return `
+    <div class="space-y-3">
+      ${Object.entries(factors)
+        .map(([key, factor], index) => {
+
+          if (
+            factor &&
+            typeof factor === "object"
+          ) {
+
+            return `
+              <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-4">
+
+                <p class="text-xs font-semibold uppercase tracking-wide text-indigo-300">
+                  Interview Factor ${index + 1}
+                </p>
+
+                <p class="mt-2 font-semibold text-slate-100">
+                  ${escapeFacultyHtml(
+                    factor.question ||
+                    formatFacultyLabel(key)
+                  )}
+                </p>
+
+                <p class="mt-2 whitespace-pre-wrap text-slate-300">
+                  ${escapeFacultyHtml(
+                    factor.response ||
+                    "No patient response provided"
+                  )}
+                </p>
+
+                ${
+                  Array.isArray(factor.keywords) &&
+                  factor.keywords.length
+                    ? `
+                      <div class="mt-3 flex flex-wrap gap-2">
+                        ${factor.keywords.map(keyword => `
+                          <span class="rounded-full bg-indigo-950 px-2 py-1 text-xs text-indigo-200">
+                            ${escapeFacultyHtml(keyword)}
+                          </span>
+                        `).join("")}
+                      </div>
+                    `
+                    : ""
+                }
+
+              </article>
+            `;
+
+          }
+
+          return `
+            <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-4">
+
+              <p class="font-semibold text-slate-100">
+                ${escapeFacultyHtml(
+                  formatFacultyLabel(key)
+                )}
+              </p>
+
+              <p class="mt-2 whitespace-pre-wrap text-slate-300">
+                ${escapeFacultyHtml(factor)}
+              </p>
+
+            </article>
+          `;
+
+        })
+        .join("")}
+    </div>
+  `;
+
+}
+
+
+function renderFacultyNotes(notes) {
+
+  if (!notes) {
+    return renderFacultyEmpty(
+      "No faculty notes provided"
+    );
+  }
+
+  if (
+    typeof notes === "object"
+  ) {
+    return renderFacultyObject(
+      notes,
+      "No faculty notes provided"
+    );
+  }
+
+  /*
+    Current cases often save facultyNotes
+    as one long formatted string.
+  */
+  return `
+    <div class="whitespace-pre-wrap rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-4 leading-7 text-slate-200">
+      ${escapeFacultyHtml(notes)}
+    </div>
+  `;
+
+}
+
+
+function renderFacultyMedications(
+  medications,
+  includeLastGiven = false
+) {
+
+  if (
+    !Array.isArray(medications) ||
+    medications.length === 0
+  ) {
+    return renderFacultyEmpty(
+      "No medications provided"
+    );
+  }
+
+  return `
+    <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      ${medications.map(medication => {
+
+        if (
+          typeof medication === "string"
+        ) {
+          return `
+            <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-3">
+              ${escapeFacultyHtml(medication)}
+            </article>
+          `;
+        }
+
+        return `
+          <article class="rounded-lg border border-slate-700 bg-slate-900/60 p-3">
+
+            <h5 class="font-semibold text-blue-200">
+              ${escapeFacultyHtml(
+                medication.name ||
+                "Unnamed medication"
+              )}
+            </h5>
+
+            <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+
+              <dt class="text-slate-400">
+                Dose
+              </dt>
+              <dd class="text-slate-200">
+                ${escapeFacultyHtml(
+                  medication.dose || "N/A"
+                )}
+              </dd>
+
+              <dt class="text-slate-400">
+                Route
+              </dt>
+              <dd class="text-slate-200">
+                ${escapeFacultyHtml(
+                  medication.route || "N/A"
+                )}
+              </dd>
+
+              <dt class="text-slate-400">
+                Frequency
+              </dt>
+              <dd class="text-slate-200">
+                ${escapeFacultyHtml(
+                  medication.frequency || "N/A"
+                )}
+              </dd>
+
+              ${
+                includeLastGiven
+                  ? `
+                    <dt class="text-slate-400">
+                      Last Given
+                    </dt>
+                    <dd class="text-slate-200">
+                      ${escapeFacultyHtml(
+                        medication.lastGiven || "N/A"
+                      )}
+                    </dd>
+                  `
+                  : `
+                    <dt class="text-slate-400">
+                      Therapy Duration
+                    </dt>
+                    <dd class="text-slate-200">
+                      ${escapeFacultyHtml(
+                        medication.therapyDuration ||
+                        medication.duration ||
+                        "N/A"
+                      )}
+                    </dd>
+                  `
+              }
+
+            </dl>
+          </article>
+        `;
+
+      }).join("")}
+    </div>
+  `;
+
+}
+  
 function loadCase() {
 
   const selectedId =
@@ -2280,299 +2788,551 @@ document.getElementById("caseIntro").innerHTML = `
 if (isTeachingMode) {
 
   const problemReview =
-    (currentCase.problems || [])
-      .map(p => `
+  (currentCase.problems || [])
+    .map((problem, index) => {
 
-        <div class="bg-green-900 p-3 rounded mt-3">
+      const acceptableAnswers =
+        renderFacultyList(
+          problem.acceptableAnswers || [],
+          "No acceptable answers provided"
+        );
 
-          <strong>${p.disease}</strong>
+      const expectedPlan =
+        renderFacultyList(
+          problem.plan?.expected || [],
+          "No expected plan provided"
+        );
 
-          <br><br>
+      const expectedMonitoring =
+        renderFacultyList(
+          problem.monitoring?.expected || [],
+          "No expected monitoring provided"
+        );
 
-          <strong>Acceptable Answers</strong>
+      return `
+        <article class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">
 
-          <ul class="list-disc ml-5 mt-1">
-            ${(p.acceptableAnswers || [])
-              .map(x => `<li>${x}</li>`)
-              .join("")}
-          </ul>
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
 
-          <strong>Expected Plan</strong>
+            <h4 class="text-lg font-bold text-emerald-200">
+              ${escapeFacultyHtml(
+                problem.disease ||
+                `Problem ${index + 1}`
+              )}
+            </h4>
 
-          <ul class="list-disc ml-5 mt-1">
-            ${(p.plan?.expected || [])
-              .map(x => `<li>${x}</li>`)
-              .join("")}
-          </ul>
+            <div class="flex gap-2 text-xs">
 
-          <strong>Expected Monitoring</strong>
+              <span class="rounded-full bg-slate-800 px-2 py-1 text-slate-300">
+                ${escapeFacultyHtml(
+                  problem.type || "problem"
+                )}
+              </span>
 
-          <ul class="list-disc ml-5 mt-1">
-            ${(p.monitoring?.expected || [])
-              .map(x => `<li>${x}</li>`)
-              .join("")}
-          </ul>
+              <span class="rounded-full bg-emerald-900 px-2 py-1 text-emerald-200">
+                ${Number(problem.points || 0)} diagnosis points
+              </span>
 
-        </div>
-
-      `)
-      .join("");
-
-  const criticalElements =
-    Object.entries(
-      currentCase.criticalElements || {}
-    )
-      .map(([key,val]) => {
-
-        const feedback =
-          typeof val === "object"
-            ? val.feedback
-            : val;
-
-        return `
-
-          <div class="bg-blue-900 p-2 rounded mt-2">
-
-            <strong>${key}</strong><br>
-
-            ${feedback || ""}
+            </div>
 
           </div>
 
-        `;
-      })
-      .join("");
+          <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
 
-  const pearls =
-    (currentCase.teachingPearls || [])
-      .map(p => `<li>${p}</li>`)
-      .join("");
+            <section>
+              <h5 class="font-semibold text-indigo-200">
+                Acceptable Answers
+              </h5>
 
-  const hints =
-    (currentCase.hints || [])
-      .map(h => `<li>${h}</li>`)
-      .join("");
+              <div class="mt-2">
+                ${acceptableAnswers}
+              </div>
+            </section>
 
-const homeMeds =
-  (currentCase.medications || [])
-    .map(m => `
+            <section>
+              <h5 class="font-semibold text-blue-200">
+                Expected Plan
+              </h5>
 
-      <li>
+              <p class="mt-1 text-xs text-slate-400">
+                ${Number(problem.plan?.points || 0)} plan points
+              </p>
 
-        <strong>${m.name || ""}</strong><br>
+              <div class="mt-2">
+                ${expectedPlan}
+              </div>
+            </section>
 
-        Dose: ${m.dose || "N/A"}<br>
+            <section>
+              <h5 class="font-semibold text-purple-200">
+                Expected Monitoring
+              </h5>
 
-        Route: ${m.route || "N/A"}<br>
+              <p class="mt-1 text-xs text-slate-400">
+                ${Number(problem.monitoring?.points || 0)} monitoring points
+              </p>
 
-        Frequency: ${m.frequency || "N/A"}<br>
+              <div class="mt-2">
+                ${expectedMonitoring}
+              </div>
+            </section>
 
-        Duration: ${
-          m.therapyDuration ||
-          m.duration ||
-          "Unknown"
-        }
+          </div>
 
-      </li>
+        </article>
+      `;
 
-    `)
+    })
     .join("");
 
 
-  const inpatientMeds =
-    (currentCase.inpatientMeds || [])
-      .map(m => `
+const criticalElements =
+  Object.entries(
+    currentCase.criticalElements || {}
+  )
+    .map(([key, value]) => {
 
-        <li>
+      const points =
+        typeof value === "object"
+          ? Number(value.points || 0)
+          : 0;
 
-          <strong>${m.name || ""}</strong>
+      const feedback =
+        typeof value === "object"
+          ? value.feedback || ""
+          : value || "";
 
-          ${m.dose || ""}
+      const displayLabel =
+        criticalElementLabels?.[key] ||
+        formatFacultyLabel(key);
 
-          ${m.route || ""}
+      return `
+        <article class="rounded-lg border border-blue-500/30 bg-blue-950/20 p-3">
 
-          ${m.frequency || ""}
+          <div class="flex items-start justify-between gap-3">
 
-        </li>
+            <h5 class="font-semibold text-blue-200">
+              ${escapeFacultyHtml(displayLabel)}
+            </h5>
 
-      `)
-      .join("");
+            <span class="shrink-0 rounded-full bg-blue-900 px-2 py-1 text-xs text-blue-100">
+              ${points} points
+            </span>
 
-  document.getElementById(
-    "caseIntro"
-  ).innerHTML += `
+          </div>
 
-    <div class="mt-6 border border-green-500 rounded-xl p-4">
+          <p class="mt-2 whitespace-pre-wrap text-sm text-slate-300">
+            ${escapeFacultyHtml(
+              feedback ||
+              "No feedback provided"
+            )}
+          </p>
 
-      <h3 class="text-xl font-bold text-green-300">
+        </article>
+      `;
+
+    })
+    .join("");
+
+
+const facultyNotes =
+  renderFacultyNotes(
+    currentCase.facultyNotes
+  );
+
+
+const socialHistory =
+  renderFacultyObject(
+    currentCase.socialHistory,
+    "No social history provided"
+  );
+
+
+const laboratoryData =
+  renderFacultyLabs(
+    currentCase.labs
+  );
+
+
+const functionalStatus =
+  renderFacultyObject(
+    currentCase.functionalStatus,
+    "No functional-status information provided"
+  );
+
+
+const intakeOutput =
+  renderFacultyObject(
+    currentCase.intakeOutput,
+    "No intake/output information provided"
+  );
+
+
+const interviewFactors =
+  renderFacultyInterviewFactors(
+    currentCase.interviewFactors
+  );
+
+
+const homeMeds =
+  renderFacultyMedications(
+    currentCase.medications,
+    false
+  );
+
+
+const inpatientMeds =
+  renderFacultyMedications(
+    currentCase.inpatientMeds,
+    true
+  );
+
+
+const pearls =
+  renderFacultyList(
+    currentCase.teachingPearls || [],
+    "No teaching pearls provided"
+  );
+
+
+const hints =
+  renderFacultyList(
+    currentCase.hints || [],
+    "No hints provided"
+  );
+
+document.getElementById(
+  "caseIntro"
+).innerHTML += `
+
+  <section class="mt-6 overflow-hidden rounded-2xl border border-emerald-500/50 bg-slate-950/80 shadow-xl">
+
+    <header class="border-b border-emerald-500/30 bg-emerald-950/40 p-5">
+
+      <p class="text-xs font-semibold uppercase tracking-widest text-emerald-300">
+        Faculty-Only Content
+      </p>
+
+      <h3 class="mt-1 text-2xl font-bold text-white">
         Faculty Review Mode
       </h3>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
+      <p class="mt-2 text-sm leading-6 text-slate-300">
+        Review the full case, answer key, critical elements,
+        interview factors, hints, and teaching guidance.
+        This information is not shown in the normal student workflow.
+      </p>
+
+    </header>
+
+
+    <div class="space-y-3 p-4 sm:p-5">
+
+      <details
+        class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4"
+        open
+      >
+        <summary class="cursor-pointer font-semibold text-emerald-200">
+          Faculty Notes and Learning Objectives
+        </summary>
+
+        <div class="mt-4">
+          ${facultyNotes}
+        </div>
+      </details>
+
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+        open
+      >
+        <summary class="cursor-pointer font-semibold text-white">
           Patient Overview
         </summary>
 
-        <div class="mt-2 text-sm">
-          <strong>Chief Complaint:</strong>
-          ${currentCase.chiefComplaint || "N/A"}<br><br>
+        <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
 
-          <strong>HPI:</strong><br>
-          ${currentCase.hpi || "N/A"}
+          <article class="rounded-lg border border-slate-700 bg-slate-950/70 p-4">
+
+            <h4 class="font-semibold text-blue-200">
+              Encounter
+            </h4>
+
+            <dl class="mt-3 space-y-2 text-sm">
+
+              <div>
+                <dt class="font-semibold text-slate-400">
+                  Chief Complaint
+                </dt>
+
+                <dd class="mt-1 whitespace-pre-wrap text-slate-200">
+                  ${escapeFacultyHtml(
+                    currentCase.chiefComplaint ||
+                    "Not provided"
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt class="font-semibold text-slate-400">
+                  Case Introduction
+                </dt>
+
+                <dd class="mt-1 whitespace-pre-wrap text-slate-200">
+                  ${escapeFacultyHtml(
+                    currentCase.intro ||
+                    "Not provided"
+                  )}
+                </dd>
+              </div>
+
+            </dl>
+
+          </article>
+
+
+          <article class="rounded-lg border border-slate-700 bg-slate-950/70 p-4">
+
+            <h4 class="font-semibold text-blue-200">
+              History of Present Illness
+            </h4>
+
+            <p class="mt-3 whitespace-pre-wrap leading-6 text-slate-200">
+              ${escapeFacultyHtml(
+                currentCase.hpi ||
+                "Not provided"
+              )}
+            </p>
+
+          </article>
+
         </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          PMH / Family History / Social History
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
+          Medical, Family, and Social History
         </summary>
 
-        <div class="mt-2 text-sm">
+        <div class="mt-4 space-y-5">
 
-          <strong>PMH</strong>
+          <section>
+            <h4 class="font-semibold text-blue-200">
+              Past Medical History
+            </h4>
 
-          <ul class="list-disc ml-5">
-            ${(currentCase.pmh || [])
-              .map(x => `<li>${x}</li>`)
-              .join("")}
-          </ul>
+            <div class="mt-2">
+              ${renderFacultyList(
+                currentCase.pmh || [],
+                "No past medical history provided"
+              )}
+            </div>
+          </section>
 
-          <strong>Family History</strong><br>
-          ${currentCase.familyHistory || "N/A"}
+          <section>
+            <h4 class="font-semibold text-blue-200">
+              Family History
+            </h4>
 
-          <br><br>
+            <p class="mt-2 whitespace-pre-wrap text-slate-200">
+              ${escapeFacultyHtml(
+                currentCase.familyHistory ||
+                "Not provided"
+              )}
+            </p>
+          </section>
 
-          <strong>Social History</strong>
+          <section>
+            <h4 class="font-semibold text-blue-200">
+              Social History
+            </h4>
 
-          <pre class="whitespace-pre-wrap">
-${JSON.stringify(
-  currentCase.socialHistory || {},
-  null,
-  2
-)}
-          </pre>
+            <div class="mt-2">
+              ${socialHistory}
+            </div>
+          </section>
 
         </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
           Medications
         </summary>
 
-        <div class="mt-2 text-sm">
+        <div class="mt-4 space-y-5">
 
-          <strong>Home Medications</strong>
+          <section>
+            <h4 class="font-semibold text-blue-200">
+              Home Medications
+            </h4>
 
-          <ul class="list-disc ml-5">
-            ${homeMeds}
-          </ul>
+            <div class="mt-2">
+              ${homeMeds}
+            </div>
+          </section>
 
-          <br>
+          <section>
+            <h4 class="font-semibold text-blue-200">
+              Inpatient Medication Orders
+            </h4>
 
-          <strong>Inpatient Medications</strong>
-
-          <ul class="list-disc ml-5">
-            ${inpatientMeds}
-          </ul>
+            <div class="mt-2">
+              ${inpatientMeds}
+            </div>
+          </section>
 
         </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          Labs & Diagnostics
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
+          Laboratory and Diagnostic Data
         </summary>
 
-        <pre class="whitespace-pre-wrap text-sm">
-${JSON.stringify(
-  currentCase.labs || {},
-  null,
-  2
-)}
-        </pre>
+        <div class="mt-4">
+          ${laboratoryData}
+        </div>
+
+        ${
+          currentCase.diagnosticImages
+            ?.chest_xray_report
+            ? `
+              <article class="mt-4 rounded-lg border border-slate-700 bg-slate-950/70 p-4">
+
+                <h4 class="font-semibold text-blue-200">
+                  Chest X-ray Report
+                </h4>
+
+                <p class="mt-2 whitespace-pre-wrap leading-6 text-slate-200">
+                  ${escapeFacultyHtml(
+                    currentCase.diagnosticImages
+                      .chest_xray_report
+                  )}
+                </p>
+
+              </article>
+            `
+            : ""
+        }
+
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
           Functional Status
         </summary>
 
-        <pre class="whitespace-pre-wrap text-sm">
-${JSON.stringify(
-  currentCase.functionalStatus || {},
-  null,
-  2
-)}
-        </pre>
+        <div class="mt-4">
+          ${functionalStatus}
+        </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          Intake / Output
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
+          Intake and Output
         </summary>
 
-        <pre class="whitespace-pre-wrap text-sm">
-${JSON.stringify(
-  currentCase.intakeOutput || {},
-  null,
-  2
-)}
-        </pre>
+        <div class="mt-4">
+          ${intakeOutput}
+        </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          Interview Factors
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
+          Patient Interview Factors
         </summary>
 
-        <pre class="whitespace-pre-wrap text-sm">
-${JSON.stringify(
-  currentCase.interviewFactors || {},
-  null,
-  2
-)}
-        </pre>
+        <div class="mt-4">
+          ${interviewFactors}
+        </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          Hints
+
+      <details
+        class="rounded-xl border border-slate-700 bg-slate-900/60 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-white">
+          Tiered Hints
         </summary>
 
-        <ul class="list-disc ml-5">
+        <div class="mt-4">
           ${hints}
-        </ul>
+        </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
-          Critical Elements
+
+      <details
+        class="rounded-xl border border-blue-500/30 bg-blue-950/20 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-blue-200">
+          Critical Elements and Scoring
         </summary>
 
-        ${criticalElements}
+        <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          ${
+            criticalElements ||
+            renderFacultyEmpty(
+              "No critical elements provided"
+            )
+          }
+        </div>
       </details>
 
-      <details class="mt-3">
-        <summary class="cursor-pointer font-semibold">
+
+      <details
+        class="rounded-xl border border-yellow-500/30 bg-yellow-950/20 p-4"
+      >
+        <summary class="cursor-pointer font-semibold text-yellow-200">
           Teaching Pearls
         </summary>
 
-        <ul class="list-disc ml-5">
+        <div class="mt-4">
           ${pearls}
-        </ul>
+        </div>
       </details>
 
-      <details class="mt-3" open>
-        <summary class="cursor-pointer font-semibold text-green-300">
-          Problem Breakdown & Answer Key
+
+      <details
+        class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4"
+        open
+      >
+        <summary class="cursor-pointer font-semibold text-emerald-200">
+          Problem Breakdown and Answer Key
         </summary>
 
-        ${problemReview}
+        <div class="mt-4 space-y-4">
+          ${
+            problemReview ||
+            renderFacultyEmpty(
+              "No problem-based answer key provided"
+            )
+          }
+        </div>
       </details>
 
     </div>
-  `;
+
+  </section>
+`;
 }
 }
 
