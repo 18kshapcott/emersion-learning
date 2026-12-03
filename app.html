@@ -280,7 +280,6 @@ Use this section to customize the case:
   <li>Target specific learning objectives</li>
 </ul>
 </p>
- 
   
 <button onclick="generateCaseAI()" 
   class="w-full bg-purple-600 p-2 rounded">
@@ -731,7 +730,45 @@ Paste a direct image link. Google Drive links will be converted automatically.
 </button>
 
 <p class="font-semibold">Critical Elements</p>
+<details
+  class="mb-3 rounded-lg border border-blue-500/30 bg-blue-950/20 p-3"
+>
+  <summary class="cursor-pointer text-sm font-semibold text-blue-200">
+    What is an interview factor?
+  </summary>
 
+  <div class="mt-3 space-y-2 text-sm leading-6 text-slate-300">
+
+    <p>
+      Interview factors contain information that learners must obtain by
+      asking the patient rather than reviewing the medical record.
+    </p>
+
+    <p>
+      Each factor includes the intended question or topic, the patient’s
+      response, and keywords representing realistic ways learners may ask
+      for that information.
+    </p>
+
+    <ul class="list-disc space-y-1 pl-5">
+      <li>
+        Include adherence, cost, adverse effects, treatment preferences,
+        home monitoring, caregiver support, lifestyle, or barriers to care.
+      </li>
+      <li>
+        Use four to ten specific keyword phrases.
+      </li>
+      <li>
+        Avoid overly broad keywords such as “medications,” “insurance,”
+        “labs,” or “history.”
+      </li>
+      <li>
+        Write responses in natural patient-centered language.
+      </li>
+    </ul>
+
+  </div>
+</details>
 <div id="criticalContainer"></div>
 
 <button onclick="addCriticalRow()" class="bg-blue-500 px-3 py-1 rounded mt-2">
@@ -749,7 +786,51 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <!-- ✅ DIAGNOSIS SECTION -->
 <p class="font-semibold text-lg mb-2 text-blue-300">Primary Problem</p>
+<details
+  class="mb-3 rounded-lg border border-blue-500/30 bg-blue-950/20 p-3"
+>
+  <summary class="cursor-pointer text-sm font-semibold text-blue-200">
+    How should problems and acceptable answers be configured?
+  </summary>
 
+  <div class="mt-3 space-y-2 text-sm leading-6 text-slate-300">
+
+    <p>
+      Each problem represents a diagnosis, disease state, drug therapy
+      problem, or clinically relevant condition that learners should identify
+      and address.
+    </p>
+
+    <ul class="list-disc space-y-1 pl-5">
+      <li>
+        Use a clinically specific problem name.
+      </li>
+      <li>
+        Add common abbreviations, synonyms, and reasonable alternative
+        wording under Acceptable Answers.
+      </li>
+      <li>
+        Keep acceptable answers specific enough to avoid false-positive
+        scoring.
+      </li>
+      <li>
+        Enter each recommended plan as a separate item.
+      </li>
+      <li>
+        Enter each monitoring recommendation as a separate item.
+      </li>
+      <li>
+        Ensure recommendations align with the data available in the case.
+      </li>
+    </ul>
+
+    <p>
+      The answer key is displayed to faculty in Teaching Mode and to learners
+      only after the feedback threshold is met.
+    </p>
+
+  </div>
+</details>
 <div class="border border-blue-500 rounded-xl p-4 mb-4 space-y-2">
 
   <input id="newPrimaryDiagnosis"
