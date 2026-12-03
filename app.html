@@ -6102,6 +6102,58 @@ diagnosticImages: {
   problems: problems
 };
 
+// =========================
+// PRE-SAVE VALIDATION
+// =========================
+
+const validation =
+  validateCaseBeforeSave(
+    newCase
+  );
+
+console.log(
+  "CASE VALIDATION:",
+  validation
+);
+
+displayCaseValidation(
+  validation
+);
+
+if (!validation.isValid) {
+
+  alert(
+    "The case has blocking validation errors. Review the red validation panel near the Save Case button."
+  );
+
+  return;
+
+}
+
+if (
+  validation.warnings.length > 0
+) {
+
+  const continueSaving =
+    confirm(
+      "The case passed required validation, but there are " +
+      validation.warnings.length +
+      " recommended item(s) to review.\n\n" +
+      validation.warnings
+        .map(
+          (warning, index) =>
+            `${index + 1}. ${warning}`
+        )
+        .join("\n") +
+      "\n\nSave the case anyway?"
+    );
+
+  if (!continueSaving) {
+    return;
+  }
+
+}
+  
 // ✅ SAVE
 cases.push(newCase);
 localStorage.setItem("cases", JSON.stringify(cases));
