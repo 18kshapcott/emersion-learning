@@ -4024,37 +4024,65 @@ function splitAndFixLinks(inputId) {
 
 function enableQueryEnterKey() {
 
-  const queryInput =
-    document.getElementById(
-      "queryInput"
+const userQuery =
+  document.getElementById(
+    "userQuery"
+  );
+
+if (userQuery) {
+  userQuery.value = "";
+  userQuery.focus();
+}
+
+  if (!userQuery) {
+    console.warn(
+      "Ask field #userQuery was not found."
     );
 
-  if (!queryInput) return;
+    return;
+  }
 
-  queryInput.addEventListener(
+  /*
+    Prevent the listener from being attached
+    more than once.
+  */
+  if (
+    userQuery.dataset
+      .enterListenerAttached ===
+    "true"
+  ) {
+    return;
+  }
+
+  userQuery.dataset
+    .enterListenerAttached =
+    "true";
+
+  userQuery.addEventListener(
     "keydown",
     event => {
 
       if (
-        event.key === "Enter" &&
-        !event.shiftKey &&
-        !event.isComposing
+        event.key !== "Enter" ||
+        event.shiftKey ||
+        event.isComposing
       ) {
-
-        event.preventDefault();
-
-        const query =
-          queryInput.value.trim();
-
-        if (!query) return;
-
-        handleQuery();
-
+        return;
       }
+
+      event.preventDefault();
+
+      const query =
+        userQuery.value.trim();
+
+      if (!query) {
+        return;
+      }
+
+      handleQuery();
 
     }
   );
-
 }
 
 function addCaseFull() {
