@@ -2134,9 +2134,136 @@ function init() {
 }
 
 function normalize(str) {
-  return str.toLowerCase();
+
+  return String(str || "")
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 }
 
+function normalizeCriticalElementKey(key) {
+
+  const compactKey =
+    normalize(key)
+      .replace(/\s+/g, "");
+
+  const aliases = {
+
+    // CBC / hematology
+    hb: "hgb",
+    hemoglobin: "hgb",
+
+    hematocrit: "hct",
+
+    platelet: "plt",
+    platelets: "plt",
+    plateletcount: "plt",
+    thrombocytecount: "plt",
+
+    whitebloodcell: "wbc",
+    whitebloodcells: "wbc",
+    whitebloodcellcount: "wbc",
+    leukocytecount: "wbc",
+
+    redbloodcell: "rbc",
+    redbloodcells: "rbc",
+    redbloodcellcount: "rbc",
+    erythrocytecount: "rbc",
+
+    // Coagulation
+    ptt: "aptt",
+    activatedpartialthromboplastintime: "aptt",
+    prothrombintime: "pt",
+    internationalnormalizedratio: "inr",
+
+    // Chemistry / renal
+    serumcreatinine: "creatinine",
+    cr: "creatinine",
+
+    gfr: "egfr",
+    estimatedgfr: "egfr",
+    glomerularfiltrationrate: "egfr",
+    estimatedglomerularfiltrationrate: "egfr",
+
+    bloodureanitrogen: "bun",
+
+    na: "sodium",
+    k: "potassium",
+    cl: "chloride",
+    co2: "bicarbonate",
+
+    // Diabetes / endocrine
+    hba1c: "a1c",
+    hemoglobina1c: "a1c",
+
+    // Lipids
+    totalcholesterol: "totalcholesterol",
+    nonhdl: "nonhdl",
+    nonhdlcholesterol: "nonhdl",
+    apolipoproteinb: "apob",
+    lipoproteina: "lipoproteina",
+
+    // Cardiology
+    ntprobnp: "ntprobnp",
+    ntprobnp: "ntprobnp",
+
+    ef: "ejectionfraction",
+    lvef: "ejectionfraction",
+    leftventricularejectionfraction:
+      "ejectionfraction",
+
+    digoxinlevel: "digoxin",
+    serumdigoxin: "digoxin",
+
+    // Urine studies
+    albumincreatinineratio: "uacr",
+    urinealbumincreatinineratio: "uacr",
+
+    // Other laboratory values
+    totalprotein: "totalprotein",
+    vitamind: "vitamind",
+    uricacid: "uricacid",
+    ddimer: "ddimer",
+    betahcg: "hcg",
+
+    // Clinical information
+    meds: "medications",
+    medication: "medications",
+    medications: "medications",
+
+    socialhistory: "social",
+
+    functional: "functionalstatus",
+    functionalstatus: "functionalstatus",
+
+    intakeandoutput: "intakeoutput",
+    intakeoutput: "intakeoutput",
+    io: "intakeoutput",
+
+    urineoutput: "urineoutput",
+    fluidbalance: "fluidbalance",
+
+    pastmedicalhistory: "pmh",
+
+    allergy: "allergies",
+    allergies: "allergies",
+
+    vital: "vitals",
+    vitalsigns: "vitals"
+
+  };
+
+  return (
+    aliases[compactKey] ||
+    compactKey
+  );
+
+}
+  
 function escapeRegExp(string) {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -3682,6 +3809,11 @@ addCollectedInfo(`
     ${response}
   </div>
 `);
+  
+sessionData.requestedElements.add(
+  "medications"
+);
+  
   return;
 }
 
@@ -4544,7 +4676,7 @@ else if (immunizationTerms.some(term => input.includes(term))) {
 }
 else if (familyHistoryTerms.some(term => input.includes(term))) {
 
-  if (sessionData.requestedElements.has("familyHistory")) {
+  if (sessionData.requestedElements.has("familyhistory")) {
 
     response = `
       <p class="text-yellow-300">
@@ -6514,8 +6646,37 @@ if (currentCase.secondaryDiagnoses?.length) {
 // =========================
 // ✅ CRITICAL ELEMENTS
 // =========================
-sessionData.missedCritical = Object.keys(currentCase.criticalElements || {})
-  .filter(el => !sessionData.requestedElements.has(el.toLowerCase()));
+
+const normalizedCollectedCriticalElements =
+  new Set(
+    Array.from(
+      sessionData.requestedElements || []
+    ).map(element =>
+      normalizeCriticalElementKey(
+        element
+      )
+    )
+  );
+
+sessionData.missedCritical =
+  Object.keys(
+    currentCase.criticalElements || {}
+  )
+    .filter(element => {
+
+      const normalizedExpectedElement =
+        normalizeCriticalElementKey(
+          element
+        );
+
+      return (
+        !normalizedCollectedCriticalElements.has(
+          normalizedExpectedElement
+        )
+      );
+
+    });
+  
 if (sessionData.missedCritical.length) {
   feedbackHTML += `
     <div class="mt-4">
@@ -6547,53 +6708,198 @@ let criticalMisses = [];
 
 const studentAnswers = dxArray;
 
+(currentCase.problems || [])
+  .forEach((problem, index) => {
 
-(currentCase.problems || []).forEach((p, i) => {
+    const problemPoints =
+      Number(problem.points || 0);
 
-  const acceptable = (p.acceptableAnswers || []).map(a => a.toLowerCase());
+    const normalizedStudentAnswers =
+      studentAnswers
+        .map(answer =>
+          normalize(answer)
+        )
+        .filter(Boolean);
 
-  const matched = studentAnswers.some(ans =>
-    acceptable.some(acc => ans.includes(acc))
-  );
+    const normalizedAcceptableAnswers =
+      (
+        problem.acceptableAnswers || []
+      )
+        .map(answer =>
+          normalize(answer)
+        )
+        .filter(Boolean);
 
-  totalPossible += p.points || 0;
+    const matched =
+      normalizedStudentAnswers.some(
+        studentAnswer =>
+          normalizedAcceptableAnswers.some(
+            acceptableAnswer => {
 
-  if (matched) {
-    score += p.points || 0;
-    correctDx.push(`✅ ${p.disease}`);
-  } else {
-    missedDx.push(`❌ ${p.disease}`);
-  }
+              if (
+                !studentAnswer ||
+                !acceptableAnswer
+              ) {
+                return false;
+              }
 
-  // display only (not scored)
-  planItems.push(`🔍 ${p.disease} → Review below`);
-});
+              return (
+                studentAnswer ===
+                  acceptableAnswer ||
 
-Object.entries(currentCase.criticalElements || {}).forEach(([el, data]) => {
+                studentAnswer.includes(
+                  acceptableAnswer
+                ) ||
 
-  totalPossible += data.points || 0;
+                acceptableAnswer.includes(
+                  studentAnswer
+                )
+              );
 
-  if (sessionData.requestedElements?.has(el)) {
+            }
+          )
+      );
 
-    score += data.points || 0;
+    totalPossible +=
+      problemPoints;
 
-    criticalHits.push(`
-      <div class="bg-green-900 p-2 rounded mt-1">
-        <strong>✅ ${el.toUpperCase()} (+${data.points})</strong><br>
-        ${data.feedback || ""}
-      </div>
-    `);
+    if (matched) {
 
-  } else {
+      score +=
+        problemPoints;
 
-    criticalMisses.push(`
-      <div class="bg-red-900 p-2 rounded mt-1">
-        <strong>❌ ${el.toUpperCase()}</strong><br>
-        ${data.feedback || ""}
-      </div>
-    `);
-  }
-});
+      correctDx.push(
+        `✅ ${problem.disease}`
+      );
+
+    } else {
+
+      missedDx.push(
+        `❌ ${problem.disease}`
+      );
+
+    }
+
+    planItems.push(
+      `🔍 ${problem.disease} → Review below`
+    );
+
+    console.log(
+      "DIAGNOSIS SCORING:",
+      {
+        problem:
+          problem.disease,
+
+        points:
+          problemPoints,
+
+        studentAnswers:
+          normalizedStudentAnswers,
+
+        acceptableAnswers:
+          normalizedAcceptableAnswers,
+
+        matched
+      }
+    );
+
+  });
+  
+Object.entries(
+  currentCase.criticalElements || {}
+)
+  .forEach(([element, data]) => {
+
+    const normalizedExpectedElement =
+      normalizeCriticalElementKey(
+        element
+      );
+
+    const elementPoints =
+      typeof data === "object"
+        ? Number(data.points || 0)
+        : 0;
+
+    const feedback =
+      typeof data === "object"
+        ? data.feedback || ""
+        : String(data || "");
+
+    const wasCollected =
+      normalizedCollectedCriticalElements.has(
+        normalizedExpectedElement
+      );
+
+    totalPossible +=
+      elementPoints;
+
+    const displayLabel =
+      criticalElementLabels?.[element] ||
+      criticalElementLabels?.[
+        normalizedExpectedElement
+      ] ||
+      formatFacultyLabel(element);
+
+    if (wasCollected) {
+
+      score +=
+        elementPoints;
+
+      criticalHits.push(`
+        <div class="bg-green-900 p-2 rounded mt-1">
+
+          <strong>
+            ✅ ${escapeFacultyHtml(displayLabel)}
+            (+${elementPoints})
+          </strong>
+
+          <br>
+
+          ${escapeFacultyHtml(feedback)}
+
+        </div>
+      `);
+
+    } else {
+
+      criticalMisses.push(`
+        <div class="bg-red-900 p-2 rounded mt-1">
+
+          <strong>
+            ❌ ${escapeFacultyHtml(displayLabel)}
+          </strong>
+
+          <br>
+
+          ${escapeFacultyHtml(feedback)}
+
+        </div>
+      `);
+
+    }
+
+    console.log(
+      "CRITICAL ELEMENT SCORING:",
+      {
+        caseKey:
+          element,
+
+        normalizedKey:
+          normalizedExpectedElement,
+
+        points:
+          elementPoints,
+
+        wasCollected,
+
+        collectedKeys:
+          Array.from(
+            normalizedCollectedCriticalElements
+          )
+      }
+    );
+
+  });
 
 // ✅ Save
 sessionData.totalScore = score;
@@ -6916,7 +7222,7 @@ REQUIRED JSON STRUCTURE
 
 
   "pmh": [],
-  "familyHistory": "",
+  "familyhistory": "",
 
   "patientResponses": {
     "adherence": "",
