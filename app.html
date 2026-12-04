@@ -36,20 +36,35 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
     <div class="flex justify-between items-center">
       <div class="flex items-center gap-2">
 
-<button
-  id="teachingModeBtn"
-  onclick="enableTeachingMode()"
-  class="bg-indigo-600 hover:bg-indigo-700 px-3 py-1 rounded text-sm">
-  Enable Teaching Mode
-</button>
-</div>
+<div
+  id="teachingModeAccess"
+  class="hidden rounded-xl border border-indigo-500/40 bg-indigo-950/20 p-4"
+  aria-hidden="true"
+>
+  <p class="mb-3 text-sm font-semibold text-indigo-200">
+    Faculty Review Mode
+  </p>
 
-  <input 
-    type="password"
-    id="teachingPassword"
-    placeholder="Enter teaching password"
-    class="w-full p-2 rounded bg-slate-800 border border-slate-700">
-</div>  
+  <div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+    <input
+      type="password"
+      id="teachingPassword"
+      placeholder="Enter teaching password"
+      autocomplete="current-password"
+      class="w-full rounded border border-slate-700 bg-slate-800 p-2"
+    >
+
+    <button
+      id="teachingModeBtn"
+      type="button"
+      onclick="enableTeachingMode()"
+      class="rounded bg-indigo-600 px-4 py-2 text-sm font-semibold hover:bg-indigo-700"
+    >
+      Enable Teaching Mode
+    </button>
+  </div>
+</div>
+ 
 
 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 
@@ -208,10 +223,12 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
     <div id="feedback" class="mt-4"></div>
 
 
-    <!-- ✅ MOVED Faculty Block BELOW Care Plan -->
 <div
   id="faculty-tools"
-  class="scroll-mt-6 bg-gray-700 p-4 rounded-xl mt-10 space-y-3 border border-gray-600 shadow-md">
+  class="hidden scroll-mt-6 bg-gray-700 p-4 rounded-xl mt-10 space-y-3 border border-gray-600 shadow-md"
+  aria-hidden="true"
+>
+  
       <p class="text-sm text-gray-300 font-semibold">Faculty Tools</p>
 
 
@@ -224,18 +241,25 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
 
 
 
-      <button onclick="unlockFaculty()" class="w-full bg-yellow-500 p-2 rounded">
-        Unlock Case Builder
-      </button>
+<button
+  type="button"
+  onclick="unlockFaculty()"
+  class="w-full rounded bg-yellow-500 p-2 font-semibold text-slate-950 hover:bg-yellow-600"
+>
+  Unlock Case Builder
+</button>
 
 
       <input type="file" id="importFile" class="hidden" accept=".json"/>
 
 
-      <button onclick="clearCases()"
-        class="w-full bg-red-600 hover:bg-red-700 p-2 rounded">
-        Clear Saved Cases
-      </button>
+<button
+  type="button"
+  onclick="clearCases()"
+  class="w-full rounded bg-red-600 p-2 hover:bg-red-700"
+>
+  Clear Saved Cases
+</button>
 
 
     </div>
@@ -7290,6 +7314,127 @@ function addPlanKeyRow() {
   container.appendChild(row);
 }
 
+// =====================================
+// LEARNER / FACULTY ENTRY CONTROL
+// =====================================
+
+function updateFacultyEntryVisibility() {
+
+  const facultyTools =
+    document.getElementById(
+      "faculty-tools"
+    );
+
+  const facultySection =
+    document.getElementById(
+      "facultySection"
+    );
+
+  const teachingModeAccess =
+    document.getElementById(
+      "teachingModeAccess"
+    );
+
+  const facultyPassword =
+    document.getElementById(
+      "facultyPassword"
+    );
+
+  const teachingPassword =
+    document.getElementById(
+      "teachingPassword"
+    );
+
+  const isFacultyRoute =
+    window.location.hash ===
+    "#faculty-tools";
+
+  // Show or hide the faculty password area.
+  if (facultyTools) {
+
+    facultyTools.classList.toggle(
+      "hidden",
+      !isFacultyRoute
+    );
+
+    facultyTools.setAttribute(
+      "aria-hidden",
+      String(!isFacultyRoute)
+    );
+
+  }
+
+  // Show or hide Teaching Mode access.
+  if (teachingModeAccess) {
+
+    teachingModeAccess.classList.toggle(
+      "hidden",
+      !isFacultyRoute
+    );
+
+    teachingModeAccess.setAttribute(
+      "aria-hidden",
+      String(!isFacultyRoute)
+    );
+
+  }
+
+  /*
+    When returning to normal learner entry,
+    close and reset every faculty-only area.
+  */
+  if (!isFacultyRoute) {
+
+    if*(facultySection) {
+      facultySe*tion.classList.add(
+        "hidde*"
+      );
+    }
+
+    if (facultyP*ssword) {
+      facultyPassword.va*ue = "";
+    }
+
+    if (teachingPa*sword) {
+      teachingPassword.va*ue = "";
+    }
+
+    isTeachingMode*= false;
+
+    const teachingModeBu*ton =
+      document.getElementByI*(
+        "teachingModeBtn"
+      *;
+
+    if (teachingModeButton) {
+
+*     teachingModeButton.innerText *
+        "Enable Teaching Mode";
+
+*     teachingModeButton.classList.*emove(
+        "bg-green-600"
+    * );
+
+      teachingModeButton.clas*List.add(
+        "bg-indigo-600",*        "hover:bg-indigo-700"
+    * );
+
+    }
+
+  }
+
+}
+
+document.addEventListener(
+  "DOMContentLoaded",
+  updateFacultyEntryVisibility
+);
+
+window.addEventListener(
+  "hashchange",
+  updateFacultyEntryVisibility
+);
+  
 function unlockFaculty() {
 
   const password = document.getElementById("facultyPassword").value;
