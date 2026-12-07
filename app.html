@@ -9911,14 +9911,42 @@ function cleanAIJson(rawText) {
     beginning of lines. This does not alter
     spaces inside patient-facing text.
   */
-  cleaned = cleaned
-   *.split(/\r?\n/)
-    .map(line =>
- *    line.trimStart()
-    )
-    .jo*n("\n");
+/*
+  Remove copied line-continuation backslashes.
 
-  return cleaned.trim();*
+  Some browser or AI-copy workflows add a
+  backslash to the end of every copied line:
+
+  {\
+  "title": "Example",\
+
+  Those backslashes are not valid JSON.
+*/
+cleaned = cleaned
+  .split(/\r?\n/)
+  .map(line =>
+    line
+      .replace(
+        /\\\s*$/,
+        ""
+      )
+      .trimStart()
+  )
+  .filter(line =>
+    line.trim() !== "\\"
+  )
+  .join("\n");
+
+/*
+  Catch a backslash followed directly by a
+  newline in case it survived line processing.
+*/
+cleaned = cleaned.replace(
+  /\\[ \t]*\r?\n/g,
+  "\n"
+);
+
+return cleaned.trim();
 }
   
 function pasteCaseJSON() {
