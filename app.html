@@ -1274,6 +1274,43 @@ Functional Status
   </p>
 </div>
 
+  <div
+  class="mb-5 rounded-lg border border-slate-700 bg-slate-800/50 p-4"
+>
+  <label
+    for="newFacultyNotes"
+    class="block text-sm font-semibold text-slate-200"
+  >
+    Faculty Notes and Learning Objectives
+  </label>
+
+  <p class="mt-1 text-sm leading-6 text-slate-400">
+    This content appears only in Faculty Review Mode. Include
+    learning objectives, major drug therapy problems, therapeutic
+    dilemmas, facilitation guidance, and key teaching points.
+  </p>
+
+  <textarea
+    id="newFacultyNotes"
+    placeholder="Example:
+
+Primary learning objectives:
+• Identify and prioritize the major drug therapy problems.
+• Develop an evidence-based treatment and monitoring plan.
+
+Major therapeutic dilemmas:
+• Describe areas where patient preferences, safety, cost, or competing guidelines may affect the plan.
+
+Facilitation guidance:
+• Note common learner errors or issues to emphasize during debriefing."
+    class="mt-3 min-h-[220px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+  ></textarea>
+
+  <p class="mt-2 text-xs leading-5 text-slate-500">
+    Faculty Notes are not displayed in the normal learner workflow.
+    Do not enter protected health information.
+  </p>
+</div>
   
 <!-- ✅ DIAGNOSIS SECTION -->
 <p class="font-semibold text-lg mb-2 text-blue-300">Primary Problem</p>
@@ -6550,7 +6587,10 @@ const newCase = {
   chiefComplaint: document.getElementById("newCC").value,
   intro: document.getElementById("newIntro").value,
   hpi: document.getElementById("newHPI").value,
-
+facultyNotes:
+  document.getElementById(
+    "newFacultyNotes"
+  )?.value.trim() || "",
   pmh: splitInput("newPMH"),
   familyHistory: document.getElementById("newFH").value,
 
@@ -9399,18 +9439,72 @@ alert(`
 
 
 function loadCaseIntoBuilder(c) {
-
-
-
-
   document.getElementById("facultySection").classList.remove("hidden");
-
-
-
-
-  // ✅ BASIC
   document.getElementById("newTitle").value = c.title || "";
   document.getElementById("newName").value = c.name || "";
+const facultyNotesField =
+  document.getElementById(
+    "newFacultyNotes"
+  );
+
+if (facultyNotesField) {
+
+  if (
+    typeof c.facultyNotes ===
+    "string"
+  ) {
+
+    facultyNotesField.value =
+      c.facultyNotes;
+
+  } else if (
+    c.facultyNotes &&
+    typeof c.facultyNotes ===
+      "object"
+  ) {
+
+    /*
+      Preserve compatibility with a future
+      structured Faculty Notes format.
+    */
+    facultyNotesField.value =
+      Object.entries(
+        c.facultyNotes
+      )
+        .map(([key, value]) => {
+
+          const label =
+            formatFacultyLabel(key);
+
+          if (Array.isArray(value)) {
+
+            return (
+              `${label}:\n` +
+              value
+                .map(item =>
+                  `• ${item}`
+                )
+                .join("\n")
+            );
+
+          }
+
+          return (
+            `${label}:\n` +
+            String(value || "")
+          );
+
+        })
+        .join("\n\n");
+
+  } else {
+
+    facultyNotesField.value = "";
+
+  }
+
+}
+  
   selectedTags = Array.isArray(c.tags)
   ? [...c.tags]
   : [];
