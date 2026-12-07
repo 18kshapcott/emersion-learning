@@ -5267,7 +5267,7 @@ else if (immunizationTerms.some(term => input.includes(term))) {
 }
 else if (familyHistoryTerms.some(term => input.includes(term))) {
 
-  if (sessionData.requestedElements.has("familyhistory")) {
+  if (sessionData.requestedElements.has("familyHistory")) {
 
     response = `
       <p class="text-yellow-300">
@@ -5284,7 +5284,7 @@ else if (familyHistoryTerms.some(term => input.includes(term))) {
       </div>
     `;
 
-    sessionData.requestedElements.add("familyhistory");
+    sessionData.requestedElements.add("familyHistory");
   }
 }
 else if (allergyTerms.some(term => input.includes(term))) {
@@ -8715,7 +8715,7 @@ REQUIRED JSON STRUCTURE
 
 
   "pmh": [],
-  "familyhistory": "",
+  "familyHistory": "",
 
   "patientResponses": {
     "adherence": "",
