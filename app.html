@@ -598,7 +598,39 @@ class="hidden scroll-mt-6 mt-6 space-y-4 rounded-lg border border-slate-700 bg-s
 </nav>
   
 <hr class="border-gray-600 my-4">
-<p class="text-blue-300 text-sm font-semibold">AI Case Generator</p>
+<div class="mb-4">
+  <p
+    class="text-xs font-semibold uppercase tracking-widest text-emerald-300"
+  >
+    AI Case Generator
+  </p>
+
+  <h3 class="mt-1 text-lg font-bold text-white">
+    Generate a draft patient case
+  </h3>
+
+  <p class="mt-1 text-sm leading-6 text-slate-400">
+    Enter the intended topic and any additional clinical
+    requirements. The generated case will load into the Case
+    Builder for faculty review and editing.
+  </p>
+</div>
+
+<div
+  id="generatedDraftNotice"
+  class="hidden mb-4 rounded-lg border-l-4 border-amber-500 bg-slate-800 p-4"
+  role="status"
+  aria-live="polite"
+>
+  <p class="font-semibold text-white">
+    AI-generated draft loaded
+  </p>
+
+  <p class="mt-1 text-sm leading-6 text-slate-300">
+    Review every field for clinical accuracy, internal
+    consistency, and appropriateness before validating or saving.
+  </p>
+</div>
 
 <p class="font-semibold">Case Topic (Disease State)</p>
 <input id="aiTopic"
@@ -752,7 +784,15 @@ Clinical Topic / Disease State Tags
 
 <p class="font-semibold">Patient Name</p>
 <input id="newName" placeholder="Patient Name" class="w-full p-2 bg-gray-600 rounded"/>
+<p class="font-semibold">
+  Patient Address
+</p>
 
+<input
+  id="newAddress"
+  placeholder="Fictional address with a valid ZIP code"
+  class="w-full rounded bg-gray-600 p-2"
+>
   <!-- ✅ SETTING -->
   <p class="font-semibold">Healthcare Setting</p>
   <select id="newSetting" class="w-full p-2 bg-gray-600 rounded">
@@ -1144,6 +1184,40 @@ Functional Status
   
 <div id="interviewContainer"></div>
 
+<div
+  class="mb-4 grid grid-cols-1 gap-3 rounded-lg border border-slate-700 bg-slate-800/40 p-4 md:grid-cols-2"
+>
+  <div>
+    <label
+      for="newAdherenceResponse"
+      class="block text-sm font-semibold text-slate-300"
+    >
+      General medication-taking behavior
+    </label>
+
+    <textarea
+      id="newAdherenceResponse"
+      placeholder="Example: The patient misses approximately two doses per week."
+      class="mt-1 min-h-[90px] w-full rounded border border-slate-600 bg-slate-800 p-2 text-white"
+    ></textarea>
+  </div>
+
+  <div>
+    <label
+      for="newDietResponse"
+      class="block text-sm font-semibold text-slate-300"
+    >
+      General dietary pattern
+    </label>
+
+    <textarea
+      id="newDietResponse"
+      placeholder="Example: The patient frequently eats processed foods and restaurant meals."
+      class="mt-1 min-h-[90px] w-full rounded border border-slate-600 bg-slate-800 p-2 text-white"
+    ></textarea>
+  </div>
+</div>
+  
 <button onclick="addInterviewRow()" 
   class="bg-blue-500 px-3 py-1 rounded mt-2">
   + Add Interview Factor
@@ -6570,7 +6644,10 @@ const newCase = {
     document.getElementById("newInstitution").value,
 
   name: document.getElementById("newName").value || "New Patient",
-
+address:
+  document.getElementById(
+    "newAddress"
+  )?.value.trim() || "",
   setting:
     document.getElementById("newSetting").value === "other"
       ? document.getElementById("newSettingOther").value
@@ -6593,7 +6670,19 @@ facultyNotes:
   )?.value.trim() || "",
   pmh: splitInput("newPMH"),
   familyHistory: document.getElementById("newFH").value,
+patientResponses: {
 
+  adherence:
+    document.getElementById(
+      "newAdherenceResponse"
+    )?.value.trim() || "",
+
+  diet:
+    document.getElementById(
+      "newDietResponse"
+    )?.value.trim() || ""
+
+},
   socialHistory: {
     maritalStatus: document.getElementById("newMarital").value,
     children: document.getElementById("newChildren").value,
@@ -9439,9 +9528,60 @@ alert(`
 
 
 function loadCaseIntoBuilder(c) {
+  const generatedDraftNotice =
+  document.getElementById(
+    "generatedDraftNotice"
+  );
+
+if (generatedDraftNotice) {
+
+  generatedDraftNotice.classList.toggle(
+    "hidden",
+    c.aiGenerated !== true
+  );
+
+}
   document.getElementById("facultySection").classList.remove("hidden");
   document.getElementById("newTitle").value = c.title || "";
   document.getElementById("newName").value = c.name || "";
+document.getElementById(
+  "newAuthor"
+).value =
+  c.author || "";
+
+document.getElementById(
+  "newInstitution"
+).value =
+  c.institution || "";
+
+document.getElementById(
+  "newSetting"
+).value =
+  [
+    "inpatient",
+    "outpatient-community",
+    "outpatient-clinic",
+    "other"
+  ].includes(c.setting)
+    ? c.setting
+    : "other";
+
+document.getElementById(
+  "newSettingOther"
+).value =
+  [
+    "inpatient",
+    "outpatient-community",
+    "outpatient-clinic"
+  ].includes(c.setting)
+    ? ""
+    : c.setting || "";
+
+document.getElementById(
+  "newAddress"
+)?.value =
+  c.address || "";
+  
 const facultyNotesField =
   document.getElementById(
     "newFacultyNotes"
@@ -9637,12 +9777,38 @@ if (hasStandardOption) {
   });
 }
 
+document.getElementById(
+  "newEKG"
+).value =
+  Array.isArray(
+    c.diagnosticImages?.ekg
+  )
+    ? c.diagnosticImages.ekg.join(", ")
+    : c.diagnosticImages?.ekg || "";
 
-document.getElementById("newEKG").value = c.diagnosticImages?.ekg || "";
-document.getElementById("newCGM").value = c.diagnosticImages?.cgm || "";
-document.getElementById("newCXR").value = c.diagnosticImages?.chest_xray || "";
-document.getElementById("newCXRReport").value = c.diagnosticImages?.chest_xray_report || "";
+document.getElementById(
+  "newCGM"
+).value =
+  Array.isArray(
+    c.diagnosticImages?.cgm
+  )
+    ? c.diagnosticImages.cgm.join(", ")
+    : c.diagnosticImages?.cgm || "";
 
+document.getElementById(
+  "newCXR"
+).value =
+  Array.isArray(
+    c.diagnosticImages?.chest_xray
+  )
+    ? c.diagnosticImages.chest_xray.join(", ")
+    : c.diagnosticImages?.chest_xray || "";
+
+document.getElementById(
+  "newCXRReport"
+).value =
+  c.diagnosticImages
+    ?.chest_xray_report || "";
 
   // ✅ MEDICATIONS
   document.getElementById("homeMedsContainer").innerHTML = "";
@@ -9664,7 +9830,15 @@ last.querySelector(".homeMedDuration").value =
   }
 
 });
+document.getElementById(
+  "newAdherenceResponse"
+).value =
+  c.patientResponses?.adherence || "";
 
+document.getElementById(
+  "newDietResponse"
+).value =
+  c.patientResponses?.diet || "";
 document.getElementById("interviewContainer").innerHTML = "";
 
 
