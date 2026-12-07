@@ -9752,116 +9752,102 @@ document.getElementById("secondaryContainer").innerHTML = "";
 
 function cleanAIJson(rawText) {
 
-  let cleaned = String(rawText || "");
+  let cleaned =
+    String(rawText || "");
 
-  // ---------------------------------
-  // 1. Convert copied HTML line breaks
-  // ---------------------------------
-
+  // Convert copied HTML line breaks.
   cleaned = cleaned
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/&lt;br\s*\/?&gt;/gi, "\n");
-
-  // ---------------------------------
-  // 2. Decode HTML entities
-  // ---------------------------------
-const decoder =
-  document.createElement(
-    "textarea"
-  );
-
-/*
-  Repeatedly decode copied HTML entities.
-
-  This handles:
-  &#x20;
-  &#32;
-  &nbsp;
-  &amp;#x20;
-  and content encoded more than once.
-*/
-for (
-  let decodePass = 0;
-  decodePass < 5;
-  decodePass++
-) {
-
-  const previousValue =
-    cleaned;
-
-  decoder.innerHTML =
-    cleaned;
-
-  cleaned =
-    decoder.value;
+    .replace(
+      /<br\s*\/?>/gi,
+      "\n"
+    )
+    .replace(
+      /&lt;br\s*\/?&gt;/gi,
+      "\n"
+    );
 
   /*
-    Stop early when another decoding pass
-    no longer changes the text.
+    Decode repeatedly because copied content
+    may contain nested entities such as:
+
+    &amp;#x20;
+    &amp;amp;#x20;
   */
-  if (
-    cleaned === previousValue
+  const decoder =
+    document.createElement(
+      "textarea"
+    );
+
+  for (
+    let pass = 0;
+    pass < 10;
+    pass++
   ) {
-    break;
+
+    const previous =
+      cleaned;
+
+    decoder.innerHTML =
+      cleaned;
+
+    cleaned =
+      decoder.value;
+
+    if (cleaned === previous) {
+      break;
+    }
+
   }
 
-}
-/*
-  Remove any space entities that remain
-  at the beginning of copied JSON lines.
-*/
-cleaned = cleaned
-  .replace(
-    /^(?:\s|&#x20;|&#32;|&nbsp;)+/gim,
-    ""
-  )
-  .replace(
-    /(?:&#x20;|&#32;|&nbsp;)/gi,
-    " "
-  );
-
-  // ---------------------------------
-  // 3. Remove Markdown code fences
-  // ---------------------------------
-
+  /*
+    Explicitly remove any remaining HTML
+    space entities. This handles entities
+    with or without a final semicolon.
+  */
   cleaned = cleaned
-    .replace(/```json/gi, "")
-    .replace(/```javascript/gi, "")
-    .replace(/```/g, "");
-
-  // ---------------------------------
-  // 4. Remove invisible characters
-  // ---------------------------------
-
-  cleaned = cleaned
-    .replace(/\u00a0/g, " ")
-    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "");
-
-  // ---------------------------------
-  // 5. Remove &#21 or similar prefixes
-  // accidentally placed before each line
-  // ---------------------------------
-
-  cleaned = cleaned
-    .split(/\r?\n/)
-    .map(line =>
-      line
-        .replace(
-          /^\s*(?:&#(?:x)?21;?|&(?:x)?21;?)\s*/i,
-          ""
-        )
-        .replace(
-          /^\s*(?:21[.)\-:]?)\s+(?=["{}\[\]])/,
-          ""
-        )
+    .replace(
+      /(?:&amp;)*&#x20;?/gi,
+      " "
     )
-    .join("\n");
+    .replace(
+      /(?:&amp;)*&#32;?/gi,
+      " "
+    )
+    .replace(
+      /(?:&amp;)*&nbsp;?/gi,
+      " "
+    );
 
-  // ---------------------------------
-  // 6. Remove conversational text
-  // before and after the JSON object
-  // ---------------------------------
+  // Remove Markdown code fences.
+  cleaned = cleaned
+    .replace(
+      /```json/gi,
+      ""
+    )
+    .replace(
+      /```javascript/gi,
+      ""
+    )
+    .replace(
+      /```/g,
+      ""
+    );
 
+  // Remove invisible web-copying characters.
+  cleaned = cleaned
+    .replace(
+      /\u00a0/g,
+      " "
+    )
+    .replace(
+      /[\u200B-\u200D\u2060\uFEFF]/g,
+      ""
+    );
+
+  /*
+    Extract only the JSON object. This removes
+    conversational text before or after it.
+  */
   const firstBrace =
     cleaned.indexOf("{");
 
@@ -9874,7 +9860,7 @@ cleaned = cleaned
     lastBrace <= firstBrace
   ) {
     throw new Error(
-      "No complete JSON object beginning with { and ending with } was found."
+      "No complete JSON object was found."
     );
   }
 
@@ -9884,35 +9870,55 @@ cleaned = cleaned
       lastBrace + 1
     );
 
-  // ---------------------------------
-  // 7. Normalize browser-generated
-  // quotation marks
-  // ---------------------------------
-
+  /*
+    Run the entity cleanup again after slicing,
+    because entities inside the object must also
+    be converted.
+  */
   cleaned = cleaned
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'");
+    .replace(
+      /(?:&amp;)*&#x20;?/gi,
+      " "
+    )
+    .replace(
+      /(?:&amp;)*&#32;?/gi,
+      " "
+    )
+    .replace(
+      /(?:&amp;)*&nbsp;?/gi,
+      " "
+    );
 
-  // ---------------------------------
-  // 8. Remove invalid control characters
-  // while keeping tabs and line breaks
-  // ---------------------------------
+  // Convert smart quotation marks.
+  cleaned = cleaned
+    .replace(
+      /[\u201C\u201D]/g,
+      '"'
+    )
+    .replace(
+      /[\u2018\u2019]/g,
+      "'"
+    );
 
+  // Remove invalid control characters.
   cleaned = cleaned.replace(
     /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,
     ""
   );
-/*
-  Remove invisible formatting characters
-  sometimes introduced when AI output is
-  copied from a webpage.
-*/
-cleaned = cleaned
-  .replace(
-    /[\u200B-\u200D\uFEFF]/g,
-    ""
-  );
-  return cleaned.trim();
+
+  /*
+    Remove empty indentation spaces at the
+    beginning of lines. This does not alter
+    spaces inside patient-facing text.
+  */
+  cleaned = cleaned
+   *.split(/\r?\n/)
+    .map(line =>
+ *    line.trimStart()
+    )
+    .jo*n("\n");
+
+  return cleaned.trim();*
 }
   
 function pasteCaseJSON() {
