@@ -6886,7 +6886,18 @@ const tagSelector =
 if (tagSelector) {
   tagSelector.value = "";
 }
+const generatedDraftNotice =
+  document.getElementById(
+    "generatedDraftNotice"
+  );
 
+if (generatedDraftNotice) {
+
+  generatedDraftNotice.classList.add(
+    "hidden"
+  );
+
+}
 alert("✅ Full case created!");
 }
 
