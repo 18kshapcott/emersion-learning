@@ -9765,18 +9765,60 @@ function cleanAIJson(rawText) {
   // ---------------------------------
   // 2. Decode HTML entities
   // ---------------------------------
+const decoder =
+  document.createElement(
+    "textarea"
+  );
 
-  const decoder =
-    document.createElement("textarea");
+/*
+  Repeatedly decode copied HTML entities.
 
-  decoder.innerHTML = cleaned;
+  This handles:
+  &#x20;
+  &#32;
+  &nbsp;
+  &amp;#x20;
+  and content encoded more than once.
+*/
+for (
+  let decodePass = 0;
+  decodePass < 5;
+  decodePass++
+) {
 
-  cleaned = decoder.value;
+  const previousValue =
+    cleaned;
 
-  // Decode a second time in case the copied
-  // content was encoded more than once.
-  decoder.innerHTML = cleaned;
-  cleaned = decoder.value;
+  decoder.innerHTML =
+    cleaned;
+
+  cleaned =
+    decoder.value;
+
+  /*
+    Stop early when another decoding pass
+    no longer changes the text.
+  */
+  if (
+    cleaned === previousValue
+  ) {
+    break;
+  }
+
+}
+/*
+  Remove any space entities that remain
+  at the beginning of copied JSON lines.
+*/
+cleaned = cleaned
+  .replace(
+    /^(?:\s|&#x20;|&#32;|&nbsp;)+/gim,
+    ""
+  )
+  .replace(
+    /(?:&#x20;|&#32;|&nbsp;)/gi,
+    " "
+  );
 
   // ---------------------------------
   // 3. Remove Markdown code fences
@@ -9860,7 +9902,16 @@ function cleanAIJson(rawText) {
     /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,
     ""
   );
-
+/*
+  Remove invisible formatting characters
+  sometimes introduced when AI output is
+  copied from a webpage.
+*/
+cleaned = cleaned
+  .replace(
+    /[\u200B-\u200D\uFEFF]/g,
+    ""
+  );
   return cleaned.trim();
 }
   
