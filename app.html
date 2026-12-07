@@ -1,7 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<style>
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>EMeRsion Learning</title>
+
+  <script src="accp-topics.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
   /* =====================================
      EMERSION BUTTON SYSTEM
   ===================================== */
@@ -116,14 +129,6 @@
   
 </style>
   
-<head>
-  <meta charset="UTF-8">
-  <title>EMeRsion Learning</title>
-  <script src="accp-topics.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-</head>
-
-
 <body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
 
 <main class="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6">
@@ -1002,15 +1007,23 @@ Functional Status
 <input id="newCXR" placeholder="Chest X-ray URL (seperate multiple images with commas)"
   class="w-full p-2 bg-gray-600 rounded mb-2"/>
   
-<p class="text-xs text-gray-400">
-Paste a direct image link. Google Drive links will be converted automatically.
-
-  <textarea
-  id="newCXRReport"
-  placeholder="Chest X-ray interpretation / radiology report"
-  class="w-full p-2 bg-gray-600 rounded mb-2">
-</textarea>
+<p class="mt-2 text-xs text-slate-400">
+  Paste a direct image link. Google Drive links will be
+  converted automatically.
 </p>
+
+<label
+  for="newCXRReport"
+  class="mt-3 block text-sm font-semibold text-slate-300"
+>
+  Chest X-ray report
+</label>
+
+<textarea
+  id="newCXRReport"
+  placeholder="Enter the radiology interpretation or report"
+  class="mt-1 min-h-[100px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-base text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+></textarea>
 
 </section>
 
