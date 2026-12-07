@@ -671,6 +671,17 @@ Use this section to customize the case:
   id="builder-case-info"
   class="builder-section scroll-mt-24"
 >
+
+<div class="mb-4">
+  <h3 class="builder-section-title">
+    Case Information
+  </h3>
+
+  <p class="builder-section-description">
+    Define the patient, clinical setting, initial presentation,
+    and student-facing case information.
+  </p>
+</div>
   
 <p class="font-semibold">Case Title</p>
 <input id="newTitle" placeholder="Students see the case title, avoid using the disease states assessed in the case." class="w-full p-2 bg-gray-600 rounded"/>
@@ -775,9 +786,12 @@ Clinical Topic / Disease State Tags
   placeholder="Describe the patient's current illness (timeline, symptoms, severity, progression)"
   class="w-full p-2 bg-gray-600 rounded mb-2">
 </textarea>
+</section>
+
 <section
   id="builder-history"
   class="builder-section scroll-mt-24"
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     History and Clinical Assessment
@@ -789,7 +803,7 @@ Clinical Topic / Disease State Tags
     and intake and output.
   </p>
 </div>
->
+
   <!-- ✅ HISTORY -->
 <p class="font-semibold">Past Medical History</p>
 <input id="newPMH" placeholder="PMH (comma separated)" class="w-full p-2 bg-gray-600 rounded"/>
@@ -876,10 +890,12 @@ Functional Status
   <p class="font-semibold">Physical Exam</p>
   <textarea id="newPE" placeholder="Exam findings" class="w-full p-2 bg-gray-600 rounded"></textarea>
 
+</section>
+
 <section
   id="builder-medications"
   class="builder-section scroll-mt-24"
-
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Medications
@@ -891,7 +907,7 @@ Functional Status
     when relevant.
   </p>
 </div>
->
+
   <!-- ✅ MEDS -->
   <!-- ✅ HOME MEDICATIONS -->
 <p class="font-semibold">Home Medications</p>
@@ -911,9 +927,12 @@ Functional Status
   + Add Medication
 </button>
 
+</section>
+
 <section
   id="builder-labs"
   class="builder-section scroll-mt-24"
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Laboratory and Diagnostic Data
@@ -924,7 +943,7 @@ Functional Status
     images, and reports that support clinical reasoning.
   </p>
 </div>
->
+
 <div class="flex items-center justify-between">
   <p class="font-semibold">Labs and Diagnostics</p>
   <button onclick="openLabHelp()" 
@@ -966,14 +985,11 @@ Functional Status
 <button
   onclick="addLabBundle()"
   class="bg-green-500 px-3 py-1 rounded mb-2">
-
   Add Lab Bundle
-
 </button>
     
     <div id="labsContainer"></div>
     <button onclick="addLabRow()" class="bg-blue-500 px-3 py-1 rounded mt-2">+ Add Lab or Diagnostic </button>
- </div>
 
 <p class="font-semibold">Diagnostic Images (paste links)</p>
 
@@ -996,10 +1012,12 @@ Paste a direct image link. Google Drive links will be converted automatically.
 </textarea>
 </p>
 
+</section>
+
 <section
   id="builder-interview"
   class="builder-section scroll-mt-24"
-
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Patient Interview Factors
@@ -1010,8 +1028,6 @@ Paste a direct image link. Google Drive links will be converted automatically.
     patient, along with realistic responses and recognition keywords.
   </p>
 </div>
-  
->
   
 <div class="flex items-center justify-between">
   <p class="font-semibold">Case Parameters to Obtain Via Interview</p>
@@ -1120,9 +1136,12 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Interview Factor
 </button>
 
+</section>
+
 <section
   id="builder-hints"
   class="builder-section scroll-mt-24"
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Learner Hints
@@ -1133,7 +1152,7 @@ Paste a direct image link. Google Drive links will be converted automatically.
     diagnosis or complete treatment plan too early.
   </p>
 </div>
->
+
 <div class="flex items-center justify-between">
   <p class="font-semibold">Hints</p>
   <button onclick="openHintGuide()" 
@@ -1148,10 +1167,12 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Hint
 </button>
 
+</section>
+
 <section
   id="builder-critical"
   class="builder-section scroll-mt-24"
-
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Critical Elements and Scoring
@@ -1162,7 +1183,7 @@ Paste a direct image link. Google Drive links will be converted automatically.
     points based on its importance to the clinical assessment.
   </p>
 </div>
->
+
   
 <p class="font-semibold">Critical Elements</p>
   
@@ -1223,10 +1244,12 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Teaching Pearl
 </button>
 
+</section>
+
 <section
   id="builder-problems"
   class="builder-section scroll-mt-24"
-
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Problems and Answer Key
@@ -1237,7 +1260,7 @@ Paste a direct image link. Google Drive links will be converted automatically.
     treatment recommendations, and monitoring plans.
   </p>
 </div>
->
+
   
 <!-- ✅ DIAGNOSIS SECTION -->
 <p class="font-semibold text-lg mb-2 text-blue-300">Primary Problem</p>
@@ -1332,10 +1355,14 @@ Paste a direct image link. Google Drive links will be converted automatically.
   + Add Secondary Problem
 </button>
 
+</div>
+
+</section>
+
 <section
   id="builder-save"
   class="builder-section scroll-mt-24"
-
+>
   <div class="mb-4">
   <h3 class="builder-section-title">
     Validate and Save
@@ -1346,7 +1373,6 @@ Paste a direct image link. Google Drive links will be converted automatically.
     the validated case.
   </p>
 </div>
->
   
 <div
   id="caseValidationResults"
@@ -1371,8 +1397,7 @@ Paste a direct image link. Google Drive links will be converted automatically.
 >
   👁 Preview Case — Coming Soon
 </button>
-
-</div>
+</section>
 
   </div>
 </div>
