@@ -82,6 +82,38 @@
     background-color: rgba(127, 29, 29, 0.35);
     color: #fecaca;
   }
+
+  /* =====================================
+   CASE BUILDER SECTION HEADINGS
+===================================== */
+
+.builder-section {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #334155;
+}
+
+.builder-section:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.builder-section-title {
+  color: #f8fafc;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+.builder-section-description {
+  max-width: 48rem;
+  margin-top: 0.375rem;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+  
 </style>
   
 <head>
@@ -637,7 +669,7 @@ Use this section to customize the case:
 
 <section
   id="builder-case-info"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
 >
   
 <p class="font-semibold">Case Title</p>
@@ -745,7 +777,18 @@ Clinical Topic / Disease State Tags
 </textarea>
 <section
   id="builder-history"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    History and Clinical Assessment
+  </h3>
+
+  <p class="builder-section-description">
+    Add the chart information learners may request, including
+    medical history, examination findings, functional status,
+    and intake and output.
+  </p>
+</div>
 >
   <!-- ✅ HISTORY -->
 <p class="font-semibold">Past Medical History</p>
@@ -835,7 +878,19 @@ Functional Status
 
 <section
   id="builder-medications"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Medications
+  </h3>
+
+  <p class="builder-section-description">
+    Enter home medications and inpatient orders, including dose,
+    route, frequency, duration, and administration information
+    when relevant.
+  </p>
+</div>
 >
   <!-- ✅ MEDS -->
   <!-- ✅ HOME MEDICATIONS -->
@@ -858,7 +913,17 @@ Functional Status
 
 <section
   id="builder-labs"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Laboratory and Diagnostic Data
+  </h3>
+
+  <p class="builder-section-description">
+    Add standardized laboratory results, trends, diagnostic
+    images, and reports that support clinical reasoning.
+  </p>
+</div>
 >
 <div class="flex items-center justify-between">
   <p class="font-semibold">Labs and Diagnostics</p>
@@ -933,7 +998,19 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <section
   id="builder-interview"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Patient Interview Factors
+  </h3>
+
+  <p class="builder-section-description">
+    Define information learners must obtain directly from the
+    patient, along with realistic responses and recognition keywords.
+  </p>
+</div>
+  
 >
   
 <div class="flex items-center justify-between">
@@ -1045,7 +1122,17 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <section
   id="builder-hints"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Learner Hints
+  </h3>
+
+  <p class="builder-section-description">
+    Provide progressively specific guidance without revealing the
+    diagnosis or complete treatment plan too early.
+  </p>
+</div>
 >
 <div class="flex items-center justify-between">
   <p class="font-semibold">Hints</p>
@@ -1063,7 +1150,18 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <section
   id="builder-critical"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Critical Elements and Scoring
+  </h3>
+
+  <p class="builder-section-description">
+    Identify the information learners should collect and assign
+    points based on its importance to the clinical assessment.
+  </p>
+</div>
 >
   
 <p class="font-semibold">Critical Elements</p>
@@ -1127,7 +1225,18 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <section
   id="builder-problems"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Problems and Answer Key
+  </h3>
+
+  <p class="builder-section-description">
+    Define expected problems, acceptable diagnosis terms,
+    treatment recommendations, and monitoring plans.
+  </p>
+</div>
 >
   
 <!-- ✅ DIAGNOSIS SECTION -->
@@ -1225,7 +1334,18 @@ Paste a direct image link. Google Drive links will be converted automatically.
 
 <section
   id="builder-save"
-  class="scroll-mt-24"
+  class="builder-section scroll-mt-24"
+
+  <div class="mb-4">
+  <h3 class="builder-section-title">
+    Validate and Save
+  </h3>
+
+  <p class="builder-section-description">
+    Review case-quality checks, correct blocking errors, and save
+    the validated case.
+  </p>
+</div>
 >
   
 <div
