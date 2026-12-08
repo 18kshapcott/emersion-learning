@@ -668,11 +668,28 @@ class="hidden scroll-mt-6 mt-6 space-y-4 rounded-lg border border-slate-700 bg-s
   </select>
 </div>
   
-<select id="aiDifficulty" class="w-full p-2 bg-gray-600 rounded mt-2">
-  <option value="">Difficulty (optional)</option>
-  <option value="easy">Intro</option>
-  <option value="moderate">Moderate</option>
-  <option value="hard">Advanced</option>
+<label
+  for="aiDifficulty"
+  class="mt-4 block text-sm font-semibold text-slate-300"
+>
+  Case difficulty
+</label>
+
+<select
+  id="aiDifficulty"
+  class="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+>
+  <option value="moderate">
+    Moderate
+  </option>
+
+  <option value="introductory">
+    Introductory
+  </option>
+
+  <option value="advanced">
+    Advanced
+  </option>
 </select>
 
 <p class="font-semibold">Additional Case Context (Optional)</p>
@@ -8841,7 +8858,303 @@ function clearCases() {
   }
 }
 
+function setAIGenerationStatus(
+  type,
+  message
+) {
 
+  const status =
+    document.getElementById(
+      "aiGenerationStatus"
+    );
+
+  if (!status) return;
+
+
+  status.classList.remove(
+    "hidden",
+    "border-slate-600",
+    "bg-slate-800",
+    "text-slate-200",
+    "border-green-600",
+    "bg-green-950/30",
+    "text-green-200",
+    "border-red-600",
+    "bg-red-950/30",
+    "text-red-200"
+  );
+
+
+  if (type === "success") {
+
+    status.classList.add(
+      "border-green-600",
+      "bg-green-950/30",
+      "text-green-200"
+    );
+
+  } else if (type === "error") {
+
+    status.classList.add(
+      "border-red-600",
+      "bg-red-950/30",
+      "text-red-200"
+    );
+
+  } else {
+
+    status.classList.add(
+      "border-slate-600",
+      "bg-slate-800",
+      "text-slate-200"
+    );
+
+  }
+
+
+  status.textContent =
+    message;
+
+}
+
+ async function generateDraftCaseDirectly() {
+
+  const topic =
+    document.getElementById(
+      "aiTopic"
+    )?.value.trim() || "";
+
+  const setting =
+    document.getElementById(
+      "aiCaseSetting"
+    )?.value || "";
+
+  const difficulty =
+    document.getElementById(
+      "aiDifficulty"
+    )?.value || "";
+
+  const requirements =
+    document.getElementById(
+      "aiExtra"
+    )?.value.trim() || "";
+
+  const button =
+    document.getElementById(
+      "generateDraftCaseButton"
+    );
+
+
+  if (!topic) {
+
+    setAIGenerationStatus(
+      "error",
+      "Enter a clinical topic before generating a case."
+    );
+
+    document.getElementById(
+      "aiTopic"
+    )?.focus();
+
+    return;
+
+  }
+
+
+  if (
+    ![
+      "inpatient",
+      "outpatient-community",
+      "outpatient-clinic",
+      "other"
+    ].includes(setting)
+  ) {
+
+    setAIGenerationStatus(
+      "error",
+      "Select a valid healthcare setting."
+    );
+
+    return;
+
+  }
+
+
+  if (
+    ![
+      "introductory",
+      "moderate",
+      "advanced"
+    ].includes(difficulty)
+  ) {
+
+    setAIGenerationStatus(
+      "error",
+      "Select a valid difficulty level."
+    );
+
+    return;
+
+  }
+
+
+  if (button) {
+
+    button.disabled = true;
+
+    button.textContent =
+      "Generating draft case...";
+
+    button.classList.add(
+      "cursor-wait",
+      "opacity-70"
+    );
+
+  }
+
+
+  setAIGenerationStatus(
+    "working",
+    "Generating a structured case with GPT-6.2 Astra. This may take one to two minutes."
+  );
+
+
+  try {
+
+    const response =
+      await fetch(
+        AI_GENERATOR_URL,
+        {
+
+          method:
+            "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+
+              topic,
+              setting,
+              difficulty,
+              requirements
+
+            })
+
+        }
+      );
+
+
+    let result;
+
+    try {
+
+      result =
+        await response.json();
+
+    } catch (parseError) {
+
+      throw new Error(
+        "The AI service returned an unreadable response."
+      );
+
+    }
+
+
+    if (
+      !response.ok ||
+      !result.success
+    ) {
+
+      throw new Error(
+        result.error ||
+        `AI generation failed with status ${response.status}.`
+      );
+
+    }
+
+
+    if (
+      !result.case ||
+      typeof result.case !==
+        "object"
+    ) {
+
+      throw new Error(
+        "The AI service did not return a valid case."
+      );
+
+    }
+
+
+    loadCaseIntoBuilder(
+      result.case
+    );
+
+
+    /*
+      Keep the generated case unsaved.
+      Faculty must review and validate it.
+    */
+    setAIGenerationStatus(
+      "success",
+      "Draft generated and loaded into the Case Builder. Review every field before validating and saving."
+    );
+
+
+    document
+      .getElementById(
+        "builder-case-info"
+      )
+      ?.scrollIntoView({
+        behavior:
+          "smooth",
+
+        block:
+          "start"
+      });
+
+
+  } catch (error) {
+
+    console.error(
+      "Direct AI generation failed:",
+      error
+    );
+
+
+    setAIGenerationStatus(
+      "error",
+      (
+        error.message ||
+        "The case could not be generated."
+      ) +
+      " You can still use the manual AI import workflow below."
+    );
+
+
+  } finally {
+
+    if (button) {
+
+      button.disabled = false;
+
+      button.textContent =
+        "Generate Draft Case";
+
+      button.classList.remove(
+        "cursor-wait",
+        "opacity-70"
+      );
+
+    }
+
+  }
+
+} 
 
 function generateCaseAI() {
 
@@ -9597,7 +9910,12 @@ if (generatedDraftNotice) {
 
 }
   document.getElementById("facultySection").classList.remove("hidden");
-  document.getElementById("newTitle").value = c.title || "";
+  document.getElementById("newTitle"document.getElementById(
+  "newTitle"
+).value =
+  c.displayTitle ||
+  c.title ||
+  "";).value = c.title || "";
   document.getElementById("newName").value = c.name || "";
 document.getElementById(
   "newAuthor"
