@@ -8936,7 +8936,7 @@ function setAIGenerationStatus(
 
   const requirements =
     document.getElementById(
-      "aiExtra"
+      "aiPromptInput"
     )?.value.trim() || "";
 
   const button =
@@ -9952,10 +9952,17 @@ document.getElementById(
     ? ""
     : c.setting || "";
 
-document.getElementById(
-  "newAddress"
-)?.value =
-  c.address || "";
+const newAddressField =
+  document.getElementById(
+    "newAddress"
+  );
+
+if (newAddressField) {
+
+  newAddressField.value =
+    c.address || "";
+
+}
   
 const facultyNotesField =
   document.getElementById(
