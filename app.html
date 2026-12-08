@@ -7483,6 +7483,10 @@ function addInterviewRow() {
       "interviewContainer"
     );
 
+  if (!container) {
+    return;
+  }
+
 
   const row =
     document.createElement(
@@ -7496,104 +7500,104 @@ function addInterviewRow() {
     bundle, loader, and save logic rely on it.
   */
   row.className =
-    "interview*factor-row rounded-lg border borde*-slate-700 bg-slate-900/60 p-4";
+    "interview-factor-row rounded-lg border border-slate-700 bg-slate-900/60 p-4";
 
-*  row.innerHTML = `
 
+  row.innerHTML = `
     <div
-    * class="mb-4 flex flex-col gap-3 s*:flex-row sm:items-center sm:justi*y-between"
+      class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div>
-     *  <p
-          class="interview-fa*tor-number text-xs font-semibold u*percase tracking-widest text-emera*d-300"
+        <p
+          class="interview-factor-number text-xs font-semibold uppercase tracking-widest text-emerald-300"
         >
-          Intervi*w Factor
+          Interview Factor
         </p>
 
-        <h4*class="mt-1 font-semibold text-whi*e">
-          Patient Interview In*ormation
+        <h4 class="mt-1 font-semibold text-white">
+          Patient Interview Information
         </h4>
-      </div*
+      </div>
 
       <button
-        type="butt*n"
-        onclick="removeIntervie*Row(this)"
-        class="self-sta*t rounded-md border border-red-500*40 px-3 py-1.5 text-sm font-medium*text-red-300 transition hover:bg-r*d-950/40 hover:text-red-200 sm:sel*-center"
+        type="button"
+        onclick="removeInterviewRow(this)"
+        class="self-start rounded-md border border-red-500/40 px-3 py-1.5 text-sm font-medium text-red-300 transition hover:bg-red-950/40 hover:text-red-200 sm:self-center"
       >
         Remove
-  *   </button>
+      </button>
     </div>
 
+    <div class="space-y-4">
 
-    <div*class="space-y-4">
-
-      <div>
-  *     <label
-          class="block*text-sm font-semibold text-slate-3*0"
-        >
-          Question le*rners might ask
-        </label>
-
-*       <p class="mt-1 text-xs lead*ng-5 text-slate-400">
-          En*er a clinically meaningful questio* or information topic.
-        </p*
-
-        <textarea
-          rows*"3"
-          placeholder="Example* How often do you miss doses of yo*r medications?"
-          class="i*terviewKey mt-2 min-h-[96px] w-ful* resize-y rounded-lg border border*slate-600 bg-slate-800 px-3 py-3 t*xt-base leading-6 text-white place*older:text-slate-500 focus:border-*merald-500 focus:outline-none focu*:ring-2 focus:ring-emerald-500/20"*        ></textarea>
-      </div>
-*
       <div>
         <label
-      *   class="block text-sm font-semib*ld text-slate-300"
+          class="block text-sm font-semibold text-slate-300"
         >
-     *    Patient response
-        </lab*l>
-
-        <p class="mt-1 text-xs*leading-5 text-slate-400">
-       *  Write the response in natural pa*ient-centered language.
-        </*>
-
-        <textarea
-          row*="4"
-          placeholder="Exampl*: I usually miss my evening dose t*o or three times each week."
-     *    class="interviewValue mt-2 min*h-[120px] w-full resize-y rounded-*g border border-slate-600 bg-slate*800 px-3 py-3 text-base leading-6 *ext-white placeholder:text-slate-5*0 focus:border-emerald-500 focus:o*tline-none focus:ring-2 focus:ring*emerald-500/20"
-        ></textare*>
-      </div>
-
-
-      <div>
-     *  <label
-          class="block te*t-sm font-semibold text-slate-300"*        >
-          Recognition ke*words
+          Question learners might ask
         </label>
 
-        <p*class="mt-1 text-xs leading-5 text*slate-400">
-          Enter 4–10 r*alistic phrases separated by comma*. Avoid broad
-          terms such*as medications, history, labs, or *nsurance.
+        <p class="mt-1 text-xs leading-5 text-slate-400">
+          Enter a clinically meaningful question or information topic.
         </p>
 
-        <t*xtarea
+        <textarea
           rows="3"
-        * placeholder="missed doses, forget*medication, medication adherence, *aking medicines, skips pills"
-    *     class="interviewKeywords mt-2*min-h-[96px] w-full resize-y round*d-lg border border-slate-600 bg-sl*te-800 px-3 py-3 text-base leading*6 text-white placeholder:text-slat*-500 focus:border-emerald-500 focu*:outline-none focus:ring-2 focus:r*ng-emerald-500/20"
-        ></text*rea>
+          placeholder="Example: How often do you miss doses of your medications?"
+          class="interviewKey mt-2 min-h-[96px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-base leading-6 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        ></textarea>
+      </div>
+
+      <div>
+        <label
+          class="block text-sm font-semibold text-slate-300"
+        >
+          Patient response
+        </label>
+
+        <p class="mt-1 text-xs leading-5 text-slate-400">
+          Write the response in natural patient-centered language.
+        </p>
+
+        <textarea
+          rows="4"
+          placeholder="Example: I usually miss my evening dose two or three times each week."
+          class="interviewValue mt-2 min-h-[120px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-base leading-6 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        ></textarea>
+      </div>
+
+      <div>
+        <label
+          class="block text-sm font-semibold text-slate-300"
+        >
+          Recognition keywords
+        </label>
+
+        <p class="mt-1 text-xs leading-5 text-slate-400">
+          Enter 4–10 realistic phrases separated by commas. Avoid broad
+          terms such as medications, history, labs, or insurance.
+        </p>
+
+        <textarea
+          rows="3"
+          placeholder="missed doses, forget medication, medication adherence, taking medicines, skips pills"
+          class="interviewKeywords mt-2 min-h-[96px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-base leading-6 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+        ></textarea>
       </div>
 
     </div>
-
-  `*
+  `;
 
 
   container.appendChild(
-    ro*
+    row
   );
 
 
-  updateInterviewRowNumber*();
+  updateInterviewRowNumbers();
 
 }
+
 
 function removeInterviewRow(
   button
@@ -7604,13 +7608,16 @@ function removeInterviewRow(
       ".interview-factor-row"
     );
 
+
   if (row) {
     row.remove();
   }
 
+
   updateInterviewRowNumbers();
 
 }
+
 
 function updateInterviewRowNumbers() {
 
@@ -7619,6 +7626,7 @@ function updateInterviewRowNumbers() {
       "#interviewContainer > .interview-factor-row"
     );
 
+
   rows.forEach(
     (row, index) => {
 
@@ -7626,6 +7634,7 @@ function updateInterviewRowNumbers() {
         row.querySelector(
           ".interview-factor-number"
         );
+
 
       if (numberLabel) {
 
