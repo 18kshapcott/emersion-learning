@@ -596,6 +596,7 @@ class="hidden scroll-mt-6 mt-6 space-y-4 rounded-lg border border-slate-700 bg-s
     Validate & Save
   </button>
 </nav>
+
   
 <hr class="border-gray-600 my-4">
 <div class="mb-4">
@@ -636,7 +637,37 @@ class="hidden scroll-mt-6 mt-6 space-y-4 rounded-lg border border-slate-700 bg-s
 <input id="aiTopic"
   placeholder="Topic (e.g., cardiology, infectious disease)"
   class="w-full p-2 bg-gray-600 rounded mt-2"/>
- 
+
+<div class="mt-4">
+  <label
+    for="aiCaseSetting"
+    class="block text-sm font-semibold text-slate-300"
+  >
+    Healthcare setting
+  </label>
+
+  <select
+    id="aiCaseSetting"
+    class="mt-1 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5 text-white focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+  >
+    <option value="outpatient-clinic">
+      Ambulatory care clinic
+    </option>
+
+    <option value="inpatient">
+      Inpatient
+    </option>
+
+    <option value="outpatient-community">
+      Community pharmacy
+    </option>
+
+    <option value="other">
+      Other
+    </option>
+  </select>
+</div>
+  
 <select id="aiDifficulty" class="w-full p-2 bg-gray-600 rounded mt-2">
   <option value="">Difficulty (optional)</option>
   <option value="easy">Intro</option>
@@ -660,10 +691,20 @@ Use this section to customize the case:
   <li>Target specific learning objectives</li>
 </ul>
 </p>
-  
-<button onclick="generateCaseAI()" 
-  class="w-full bg-purple-600 p-2 rounded">
-  🤖 Generate AI Case
+
+  <div
+  id="aiGenerationStatus"
+  class="hidden mb-3 rounded-lg border p-3 text-sm"
+  role="status"
+  aria-live="polite"
+></div>
+<button
+  id="generateDraftCaseButton"
+  type="button"
+  onclick="generateDraftCaseDirectly()"
+  class="emersion-button emersion-button-faculty w-full"
+>
+  Generate Draft Case
 </button>
 
 
@@ -1533,6 +1574,9 @@ const CASES_SCRIPT_URL =
 
 const ANALYTICS_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbzV4e6cjz07rPUaNshQ62KDYT3OEFg-BAQRF3joAgbS2MoulvVIcotjUMG5iSpkbPSteA/exec";
+
+  const AI_GENERATOR_URL =
+  "https://emersion-ai-generator.18kshapcott.workers.dev";
   
 const labBundles = {
 
