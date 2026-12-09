@@ -1,33 +1,434 @@
-# EMeRsion Development Roadmap
+# EMeRsion Learning Roadmap
+### Updated: December 2026
 
-## Immediate
+---
 
-- Functional status
-- Intake / Output
-- Oxygen saturation
-- Ejection fraction
-- Website deployment
+# ✅ Completed Features
 
-## Near-Term
+## Core Platform
 
-- Faculty notes
-- Therapy duration
-- Better plan breakdown formatting
-- Lab dropdown menus
-- Critical element dropdowns
-- Interview factor templates
+- Learner case selection and filtering
+- Clinical-topic filtering and ACCP topic taxonomy
+- Faculty Case Builder
+- Faculty Review Mode
+- SOAP note export
+- Local and server-hosted case loading
+- Case cloning
+- JSON case import/export
+- Wider responsive layout
+- Learner/faculty route separation
+- Landing page redesign
 
-## Mid-Term
+## Assessment and Analytics
 
-- Student authentication
-- Faculty authentication
-- Firebase database
-- Case sharing
+- Diagnosis scoring
+- Critical-element scoring
+- Critical-element normalization
+- Feedback threshold implementation
+- Google Sheets analytics integration
+- Session tracking
+  - start
+  - first_interaction
+  - submitted
+- Validation of analytics pipeline
 
-## Long-Term
+## Faculty Workflow
 
-- Medication Administration Record (MAR)
-- Competency tracking
-- Faculty analytics dashboards
-- AI case generation integration
-- Multi-school implementation
+- Pre-save validation
+- Expanded critical-element library
+- Interview-factor redesign
+- Faculty Notes implementation
+- Readable Faculty Review Mode
+- AI-generated draft warning
+
+## AI Generation
+
+- Structured Outputs
+- GPT-6.2 Astra integration
+- Full EMeRsion schema generation
+- Cloudflare Worker backend
+- Server-side normalization
+- Server-side validation
+- Direct AI draft generation
+- AI prompt versioning
+
+---
+
+# 🚧 Active Priorities
+
+## 1. Student Research Assistant Usability Test
+
+Goal:
+- Observe a first-time user creating a case independently
+
+Evaluate:
+
+- Faculty Tool navigation
+- AI generation workflow
+- Validation workflow
+- Case editing experience
+- Faculty Review understanding
+- Learner testing workflow
+
+---
+
+## 2. Test This Case Workflow
+
+Future workflow:
+
+Create Case
+→ Validate
+→ Save
+→ Test This Case
+→ Learner View
+
+Purpose:
+
+- Faster faculty testing
+- More intuitive workflow
+- Reduced navigation friction
+
+---
+
+## 3. Searchable Critical Elements
+
+Add:
+
+Search:
+"platelet"
+
+Results:
+Platelets
+Hemoglobin
+Hematocrit
+
+Purpose:
+
+- Faster faculty authoring
+- Improved discoverability
+
+---
+
+## 4. Interview Bundles
+
+Examples:
+
+- Medication Adherence
+- Medication Affordability
+- Adverse Effects
+- Home Monitoring
+- Health Literacy
+- Transportation
+- Caregiver Support
+
+Purpose:
+
+- Faster case creation
+
+---
+
+## 5. Critical Element Bundles
+
+Examples:
+
+- Hypertension Evaluation
+- Heart Failure Assessment
+- AKI Evaluation
+- Anticoagulation Safety
+- Diabetes Monitoring
+
+Purpose:
+
+- Standardized case quality
+- Reduced workload
+
+---
+
+## 6. Laboratory Bundles
+
+Examples:
+
+- CBC
+- BMP
+- CMP
+- Lipid Panel
+- Thyroid Panel
+- Iron Studies
+- Coagulation Panel
+
+Purpose:
+
+- Rapid case construction
+
+---
+
+## 7. Case Audit Tool
+
+Potential button:
+
+Run Case Audit
+
+Checks:
+
+✅ Collectible critical elements
+✅ Required labs present
+✅ Interview keywords present
+✅ One primary problem
+✅ Monitoring included
+✅ Faculty Notes completed
+✅ Hints completed
+✅ Teaching Pearls completed
+⚠ Missing laboratory data
+⚠ Incomplete answer key
+
+Purpose:
+
+- Improve quality control
+
+---
+
+# 📋 Post-Pilot Priorities
+
+## Case Governance
+
+### Draft / Published Workflow
+
+Statuses:
+
+- Draft
+- Ready for Review
+- Published
+- Archived
+
+### Case Ownership
+
+Fields:
+
+- Author
+- Institution
+- Reviewer
+- Review Date
+
+### Case Versioning
+
+Track:
+
+- Version history
+- Rollback
+- Revision comparison
+
+### Duplicate Detection
+
+Warn when:
+
+- Same title
+- Same case ID
+- Same patient
+
+---
+
+## Learner Enhancements
+
+### Medication Administration Record (MAR)
+
+Support:
+
+- Last given
+- Held doses
+- Missed doses
+- Refused doses
+- Administration history
+
+### Medication Reconciliation
+
+Compare:
+
+- Home medications
+- Current medications
+- Discharge medications
+
+### Evolving Cases
+
+Examples:
+
+Admission
+→ New labs
+→ New culture result
+→ Clinical change
+→ Discharge
+
+### Faculty-Graded Care Plans
+
+Rubric-based scoring of:
+
+- Treatment plan
+- Monitoring
+- Counseling
+
+---
+
+## Analytics
+
+### Faculty Analytics Dashboard
+
+Metrics:
+
+- Completion rate
+- Time spent
+- Hint usage
+- Diagnosis accuracy
+- Missed critical elements
+
+### Case-Level Analytics
+
+Questions:
+
+- Which cases are hardest?
+- Which elements are most often missed?
+- Which hints are most frequently used?
+
+### Learner Dashboard
+
+Track:
+
+- Completed cases
+- Confidence
+- Reflections
+- Progress over time
+
+### Research Dashboard
+
+Track:
+
+- Usability
+- Acceptability
+- Feasibility
+- Educational value
+
+---
+
+# 💡 Future Ideas
+
+## AI-Assisted Case Improvement
+
+Buttons:
+
+- Improve Interview Factors
+- Improve Critical Elements
+- Improve Hints
+- Improve Teaching Pearls
+- Improve Faculty Notes
+
+Purpose:
+
+- Refine existing cases without regenerating them
+
+---
+
+## AI Case Audit
+
+Identify:
+
+- Contradictions
+- Missing fields
+- Poor alignment
+- Missing answer-key content
+
+---
+
+## AI Debrief Generator
+
+Generate:
+
+- Faculty facilitation guide
+- Discussion questions
+- Common learner errors
+- Suggested teaching points
+
+---
+
+## AI Plan Comparison
+
+Compare:
+
+Learner Plan
+vs.
+Faculty Plan
+
+Generate formative feedback.
+
+---
+
+# 🏗 Long-Term Platform Development
+
+## Authentication
+
+Potential roles:
+
+- Learner
+- Faculty
+- Researcher
+- Administrator
+
+Possible services:
+
+- Microsoft Entra ID
+- Firebase Authentication
+- Supabase Auth
+
+---
+
+## Central Database
+
+Replace:
+
+- LocalStorage
+- Multiple Apps Scripts
+- Distributed JSON files
+
+With:
+
+- Firebase Firestore
+or
+- Supabase/PostgreSQL
+
+---
+
+## Shared Case Library
+
+Features:
+
+- Publish
+- Review
+- Share
+- Copy
+- Collaborative development
+
+---
+
+## Multi-Institution Support
+
+Allow:
+
+- School-specific libraries
+- Institution-specific branding
+- Shared public cases
+
+---
+
+## Production Build Process
+
+Replace:
+
+cdn.tailwindcss.com
+
+with:
+
+- Tailwind CLI
+- GitHub Actions build pipeline
+
+---
+
+# 🎯 Current Focus Through December 16
+
+1. Student research assistant usability
