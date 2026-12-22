@@ -797,6 +797,7 @@ Use this section to customize the case:
 <p class="font-semibold">
 Clinical Topic / Disease State Tags
 </p>
+<p id="aiTagReviewWarning" class="hidden mb-2 rounded border border-amber-600/50 bg-amber-950/30 p-3 text-sm text-amber-200" role="status"></p>
 <label
   for="topicTagSearch"
   class="block text-sm font-semibold text-gray-200"
@@ -7740,6 +7741,7 @@ const labOptions = [
   { value: "folate", label: "Folate" },
 
   { value: "uacr", label: "Urine Albumin-Creatinine Ratio" },
+  { value: "hcg", label: "beta-hCG (Pregnancy Test)" },
 
   { value: "__custom__", label: "Custom Lab or Diagnostic..." }
 ];
@@ -7960,6 +7962,18 @@ function addDiagnosisRow() {
   container.appendChild(row);
 }
 
+function filterCriticalOptions(input) {
+  const row = input.closest("#criticalContainer > div");
+  const select = row?.querySelector(".criticalKey");
+  if (!select) return;
+  const query = input.value.trim().toLowerCase();
+  Array.from(select.options).forEach(option => {
+    if (!option.value) return;
+    const label = (option.textContent + " " + option.value).toLowerCase();
+    option.hidden = !!query && !label.includes(query) && option.value !== select.value;
+  });
+}
+
 function addCriticalRow() {
 
   const container =
@@ -7998,6 +8012,9 @@ const options =
 
   row.innerHTML = `
 
+<input type="search" class="criticalSearch col-span-3 w-full rounded bg-gray-600 p-2"
+  placeholder="Search critical elements (e.g., hCG, platelets, creatinine)"
+  aria-label="Search critical elements" oninput="filterCriticalOptions(this)" />
 <select
   class="criticalKey p-2 bg-gray-600 rounded"
   onchange="handleCriticalDropdown(this)">
@@ -10186,11 +10203,35 @@ if (facultyNotesField) {
 
 }
   
-  selectedTags = Array.isArray(c.tags)
-  ? [...c.tags]
-  : [];
-
-renderTags();
+  // Match AI-supplied tags against the ACCP topic list used by the dropdown.
+  // Do not silently substitute a different clinical topic.
+  const canonicalTopics = Array.isArray(window.diseaseStateTags)
+    ? window.diseaseStateTags
+    : (typeof diseaseStateTags !== "undefined" ? diseaseStateTags : []);
+  const normalizeTopic = value => String(value || "")
+    .toLowerCase().replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+  const incomingTags = Array.isArray(c.tags) ? c.tags : [];
+  const unmatchedTags = [];
+  selectedTags = [];
+  incomingTags.forEach(rawTag => {
+    const canonical = canonicalTopics.find(topic =>
+      normalizeTopic(topic) === normalizeTopic(rawTag));
+    if (canonical && !selectedTags.includes(canonical)) {
+      selectedTags.push(canonical);
+    } else if (!canonical && String(rawTag).trim()) {
+      unmatchedTags.push(String(rawTag));
+    }
+  });
+  const tagWarning = document.getElementById("aiTagReviewWarning");
+  if (tagWarning) {
+    tagWarning.classList.toggle("hidden", unmatchedTags.length === 0);
+    tagWarning.textContent = unmatchedTags.length
+      ? "AI suggested nonstandard topic tag(s): " + unmatchedTags.join(", ") +
+        ". Select the appropriate ACCP clinical topic(s) using the dropdown below."
+      : "";
+  }
+  renderTags();
   document.getElementById("newAge").value = c.age || "";
   document.getElementById("newGender").value = c.gender || "";
 document.getElementById("newRace").value = c.race || "";  
