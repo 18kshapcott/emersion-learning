@@ -617,22 +617,6 @@ class="hidden scroll-mt-6 mt-6 space-y-4 rounded-lg border border-slate-700 bg-s
   </p>
 </div>
 
-<div
-  id="generatedDraftNotice"
-  class="hidden mb-4 rounded-lg border-l-4 border-amber-500 bg-slate-800 p-4"
-  role="status"
-  aria-live="polite"
->
-  <p class="font-semibold text-white">
-    AI-generated draft loaded
-  </p>
-
-  <p class="mt-1 text-sm leading-6 text-slate-300">
-    Review every field for clinical accuracy, internal
-    consistency, and appropriateness before validating or saving.
-  </p>
-</div>
-
 <p class="font-semibold">Case Topic (Disease State)</p>
 <input id="aiTopic"
   placeholder="Topic (e.g., cardiology, infectious disease)"
@@ -762,6 +746,24 @@ Use this section to customize the case:
         Import Case
       </button>
 
+<div
+  id="generatedDraftNotice"
+  class="hidden mb-4 rounded-lg border-l-4 border-emerald-500 bg-emerald-950/30 p-4"
+  role="status"
+  aria-live="polite"
+>
+  <p class="font-semibold text-emerald-200">Your draft case is ready to edit</p>
+  <p class="mt-1 text-sm leading-6 text-slate-200">
+    This is a starting point, not a finished case. Click into any field to change
+    the information. You can also add or remove medications, labs, interview
+    factors, critical elements, and problems.
+  </p>
+  <p class="mt-2 text-sm leading-6 text-slate-300">
+    Review the clinical details and answer key, then select Validate and Save
+    when you are satisfied with the case. AI-generated information must be
+    checked for clinical accuracy before use.
+  </p>
+</div>
 <section
   id="builder-case-info"
   class="builder-section scroll-mt-24"
@@ -9236,6 +9238,9 @@ function setAIGenerationStatus(
     loadCaseIntoBuilder(
       result.case
     );
+      // Direct AI generation always produces an editable draft.
+      document.getElementById("generatedDraftNotice")
+        ?.classList.remove("hidden");
 
 
     /*
