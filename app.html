@@ -7975,18 +7975,10 @@ function filterCriticalOptions(input) {
 }
 
 function addCriticalRow() {
-
-  const container =
-    document.getElementById(
-      "criticalContainer"
-    );
-
-  const row =
-    document.createElement("div");
-
-  row.className =
-    "grid grid-cols-3 gap-2 mb-2";
-
+  const container = document.getElementById("criticalContainer");
+  const row = document.createElement("div");
+  // Keep a direct DIV child: existing load/save selectors depend on it.
+  row.className = "critical-element-row mb-4 rounded-lg border border-slate-700 bg-slate-900/60 p-4";
 const options =
   criticalElementOptions
     .map(group => `
@@ -8011,44 +8003,53 @@ const options =
 
 
   row.innerHTML = `
-
-<input type="search" class="criticalSearch col-span-3 w-full rounded bg-gray-600 p-2"
-  placeholder="Search critical elements (e.g., hCG, platelets, creatinine)"
-  aria-label="Search critical elements" oninput="filterCriticalOptions(this)" />
-<select
-  class="criticalKey p-2 bg-gray-600 rounded"
-  onchange="handleCriticalDropdown(this)">
-
-      <option value="">
-        Select Element
-      </option>
-
-      ${options}
-
-    </select>
-
-    <input
-      placeholder="Points"
-      class="criticalPoints p-2 bg-gray-600 rounded"/>
-
-    <input
-      placeholder="Feedback"
-      class="criticalValue p-2 bg-gray-600 rounded col-span-3"/>
-
-    <button
-      onclick="this.parentElement.remove()"
-      class="bg-red-500 px-2 rounded col-span-3">
-
-      Remove
-
-    </button>
-
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="critical-element-number text-xs font-semibold uppercase tracking-widest text-emerald-300">Critical Element</p>
+      <button type="button" onclick="removeCriticalRow(this)"
+        class="rounded-md border border-red-500/40 px-3 py-2 text-sm font-medium text-red-300 hover:bg-red-950/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400">
+        Remove Element
+      </button>
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+      <div>
+        <label class="block text-sm font-semibold text-slate-300">Critical element</label>
+        <input type="search" class="criticalSearch mt-2 w-full rounded-lg border border-slate-600 bg-slate-800 p-3 text-white"
+          placeholder="Search (e.g., hCG, platelets, creatinine)"
+          aria-label="Search critical elements" oninput="filterCriticalOptions(this)" />
+        <select class="criticalKey mt-2 w-full rounded-lg border border-slate-600 bg-slate-800 p-3 text-white"
+          aria-label="Critical element" onchange="handleCriticalDropdown(this)">
+          <option value="">Select Element</option>
+          ${options}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-slate-300">Points</label>
+        <input type="number" min="0" step="1" inputmode="numeric" placeholder="e.g., 2"
+          class="criticalPoints mt-2 w-full rounded-lg border border-slate-600 bg-slate-800 p-3 text-white" />
+        <p class="mt-1 text-xs text-slate-400">Based on clinical importance</p>
+      </div>
+    </div>
+    <div class="mt-4">
+      <label class="block text-sm font-semibold text-slate-300">Faculty feedback</label>
+      <p class="mt-1 text-xs leading-5 text-slate-400">Explain why collecting this information matters clinically.</p>
+      <textarea rows="3" placeholder="Example: Renal function guides medication selection and dose adjustment."
+        class="criticalValue mt-2 min-h-[96px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 p-3 text-base text-white"></textarea>
+    </div>
   `;
-
   container.appendChild(row);
-
+  updateCriticalRowNumbers();
 }
-
+function removeCriticalRow(button) {
+  button.closest(".critical-element-row")?.remove();
+  updateCriticalRowNumbers();
+}
+function updateCriticalRowNumbers() {
+  document.querySelectorAll("#criticalContainer > .critical-element-row")
+    .forEach((row, index) => {
+      const label = row.querySelector(".critical-element-number");
+      if (label) label.textContent = `Critical Element ${index + 1}`;
+    });
+}
 function addPlanKeyRow() {
   const container = document.getElementById("planKeyContainer");
 
@@ -10612,6 +10613,7 @@ if (c.criticalElements) {
   });
 }
 
+  updateCriticalRowNumbers();
   // ✅ PEARLS
 document.getElementById("pearlsContainer").innerHTML = "";
 
