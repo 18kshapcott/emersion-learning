@@ -13,7 +13,7 @@
   <div class="card"><div class="actions" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">My Faculty Workspace</h2><p id="identity" class="muted"></p></div><button id="logoutButton" type="button">Sign out</button></div></div>
   <div class="toolbar" aria-label="Case views"><button type="button" data-view="mine" aria-pressed="true">My Cases</button><button type="button" data-view="shared" aria-pressed="false">Shared With Me</button></div>
   <div class="actions"><button type="button" id="createButton" class="primary">Create New Case</button><button type="button" id="refreshButton">Refresh cases</button></div>
-  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
+  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Editing is local to this page until Save Draft is connected. Do not rely on changes being saved.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
   <p class="muted">New drafts can be created. Editing, AI generation, publishing, and playlists are not connected yet.</p>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
@@ -38,10 +38,35 @@
     if(!Array.isArray(rows))throw Error('Unexpected case response');
     const chosen=rows.filter(c=>(view==='mine')===(c.owner_id===user.id));
     const cards=$('cards');cards.replaceChildren();$('listTitle').textContent=view==='mine'?'My Cases':'Shared With Me';
-    for(const c of chosen){const card=make('article',undefined,'card');card.append(make('h3',c.title||'Untitled case'),make('p','Status: '+c.status),make('p',view==='mine'?'Owned by you':'Shared by another faculty account'),make('small','Updated: '+(c.updated_at?new Date(c.updated_at).toLocaleString():'Not available')));cards.append(card)}
+    for(const c of chosen){const card=make('article',undefined,'card');card.append(make('h3',c.title||'Untitled case'),make('p','Status: '+c.status),make('p',view==='mine'?'Owned by you':'Shared by another faculty account'),make('small','Updated: '+(c.updated_at?new Date(c.updated_at).toLocaleString():'Not available')));const openButton=make('button','Open Draft (read-only)');openButton.type='button';openButton.addEventListener('click',()=>run(()=>openDraft(c)));card.append(openButton);const editButton=make('button','Load in Case Builder');editButton.type='button';editButton.addEventListener('click',()=>run(()=>openEditor(c)));card.append(editButton);cards.append(card)}
     if(!chosen.length)cards.append(make('p',view==='mine'?'No owned cases found.':'No shared cases found.'));
     say('Showing '+chosen.length+' '+(view==='mine'?'owned':'shared')+' case(s).');
   }
+  async function openDraft(c){
+    const versions=await request('/rest/v1/case_versions?select=id,case_id,version_number,status,edit_revision,case_data&case_id=eq.'+encodeURIComponent(c.id)+'&status=eq.draft&order=version_number.desc&limit=1');
+    if(!Array.isArray(versions)||!versions.length)throw Error('No accessible draft version found for this case.');
+    const v=versions[0], d=v.case_data;
+    if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Unexpected draft JSON.');
+    const details=$('previewDetails');details.replaceChildren();
+    const fields=[['Case',c.title],['Version',String(v.version_number)],['Revision',String(v.edit_revision)],['Patient',d.name||'Not entered'],['Chief complaint',d.chiefComplaint||'Not entered'],['Setting',d.setting||'Not entered'],['Clinical topics',Array.isArray(d.tags)?d.tags.join(', '):'Not entered'],['Clinical data fields',String(Object.keys(d).length)]];
+    for(const [label,value] of fields){const p=make('p');const strong=make('strong',label+': ');p.append(strong,document.createTextNode(value));details.append(p)}
+    $('draftPreview').classList.remove('hidden');$('draftPreview').scrollIntoView({block:'start'});
+    say('Draft loaded read-only. No changes were made.');
+  }
+  $('closePreview').addEventListener('click',()=>{$('draftPreview').classList.add('hidden');$('listTitle').scrollIntoView({block:'start'})});
+  async function openEditor(c){
+    const versions=await request('/rest/v1/case_versions?select=id,case_data,version_number&case_id=eq.'+encodeURIComponent(c.id)+'&status=eq.draft&order=version_number.desc&limit=1');
+    if(!Array.isArray(versions)||!versions.length)throw Error('No accessible draft found.');
+    const data=versions[0].case_data;
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid case JSON.');
+    $('editorPanel').classList.remove('hidden');
+    const frame=$('caseEditorFrame');
+    frame.onload=()=>{frame.contentWindow.postMessage({type:'emersion-load-draft',caseData:{...data,displayTitle:data.displayTitle||c.title}},location.origin)};
+    frame.src='faculty-editor-development.html';
+    $('editorPanel').scrollIntoView({block:'start'});
+    say('Case Builder opened. Changes are not saved yet.');
+  }
+  $('closeEditor').addEventListener('click',()=>{$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden')});
   async function run(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn()}catch(err){say('Error: '+err.message)}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false}}
   $('loginButton').addEventListener('click',()=>run(async()=>{
     const email=$('email').value.trim(),password=$('password').value;
@@ -53,7 +78,7 @@
     await loadCases();
   }));
   $('logoutButton').addEventListener('click',()=>run(async()=>{
-    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
+    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
     if(oldToken){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+oldToken}})}catch{}}
   }));
   $('createButton').addEventListener('click',()=>{$('createPanel').classList.remove('hidden');$('newCaseTitle').focus()});
