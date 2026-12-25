@@ -12,9 +12,9 @@
 <section class="hidden" id="signedInPanel">
   <div class="card"><div class="actions" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">My Faculty Workspace</h2><p id="identity" class="muted"></p></div><button id="logoutButton" type="button">Sign out</button></div></div>
   <div class="toolbar" aria-label="Case views"><button type="button" data-view="mine" aria-pressed="true">My Cases</button><button type="button" data-view="shared" aria-pressed="false">Shared With Me</button></div>
-  <div class="actions"><button type="button" id="refreshButton">Refresh cases</button></div>
-  <h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
-  <p class="muted">Case records are read-only in this milestone. Save Draft, Resume Editing, publishing, and playlists will be connected in later stages.</p>
+  <div class="actions"><button type="button" id="createButton" class="primary">Create New Case</button><button type="button" id="refreshButton">Refresh cases</button></div>
+  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
+  <p class="muted">New drafts can be created. Editing, AI generation, publishing, and playlists are not connected yet.</p>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
 </main><script>
@@ -53,8 +53,19 @@
     await loadCases();
   }));
   $('logoutButton').addEventListener('click',()=>run(async()=>{
-    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();show(false);say('Signed out.');
+    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
     if(oldToken){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+oldToken}})}catch{}}
+  }));
+  $('createButton').addEventListener('click',()=>{$('createPanel').classList.remove('hidden');$('newCaseTitle').focus()});
+  $('cancelCreate').addEventListener('click',()=>{$('createPanel').classList.add('hidden');$('newCaseTitle').value=''});
+  $('confirmCreate').addEventListener('click',()=>run(async()=>{
+    if(!token||!user)throw Error('Sign in first.');
+    const title=$('newCaseTitle').value.trim();if(!title)throw Error('A case title is required.');
+    const result=await request('/rest/v1/rpc/create_case_draft',{method:'POST',body:JSON.stringify({p_title:title,p_case_data:{}})});
+    if(!Array.isArray(result)||result.length!==1||!result[0].new_case_id)throw Error('Unexpected response. Check My Cases before retrying.');
+    $('createPanel').classList.add('hidden');$('newCaseTitle').value='';view='mine';
+    document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view==='mine')));
+    try{await loadCases();say('Draft created: '+title)}catch(e){say('Draft created (ID: '+result[0].new_case_id+'), but list refresh failed: '+e.message)}
   }));
   $('refreshButton').addEventListener('click',()=>run(loadCases));
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>run(async()=>{
