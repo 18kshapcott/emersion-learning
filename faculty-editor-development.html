@@ -11,7 +11,7 @@
 
   <title>EMeRsion Learning</title>
 
-  <script src="accp-topics.js"></script>
+  <script src="accp-topics.js"></script><script>if(typeof diseaseStateTags === "undefined") window.diseaseStateTags = [];</script>
   <script src="https://cdn.tailwindcss.com"></script>
 
   <style>
@@ -11813,14 +11813,14 @@ window.addEventListener('DOMContentLoaded', () => {
   banner.style.cssText='padding:14px;background:#064e3b;color:white;margin:12px 0;border-radius:8px';
   banner.textContent='Development editor: draft loading only. Changes are NOT saved to Supabase. Return to Faculty Workspace when finished.';
   editor.prepend(banner);
-  window.parent.postMessage({type:'emersion-editor-ready'},location.origin);
+  window.parent.postMessage({type:'emersion-editor-ready'}, '*');
 });
 window.addEventListener('message', event => {
-  if (event.source !== window.parent || event.origin !== location.origin) return;
+  if (event.source !== window.parent || (location.protocol !== 'file:' && event.origin !== location.origin)) return;
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
-  try { loadCaseIntoBuilder(d); }
+  try { loadCaseIntoBuilder(d); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
 </script></body>
