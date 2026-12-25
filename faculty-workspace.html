@@ -13,7 +13,7 @@
   <div class="card"><div class="actions" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">My Faculty Workspace</h2><p id="identity" class="muted"></p></div><button id="logoutButton" type="button">Sign out</button></div></div>
   <div class="toolbar" aria-label="Case views"><button type="button" data-view="mine" aria-pressed="true">My Cases</button><button type="button" data-view="shared" aria-pressed="false">Shared With Me</button></div>
   <div class="actions"><button type="button" id="createButton" class="primary">Create New Case</button><button type="button" id="refreshButton">Refresh cases</button></div>
-  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Editing is local to this page until Save Draft is connected. Do not rely on changes being saved.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
+  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Editing is local to this page until Save Draft is connected. Do not rely on changes being saved.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
   <p class="muted">New drafts can be created. Editing, AI generation, publishing, and playlists are not connected yet.</p>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
@@ -61,8 +61,15 @@
     if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid case JSON.');
     $('editorPanel').classList.remove('hidden');
     const frame=$('caseEditorFrame');
-    frame.onload=()=>{frame.contentWindow.postMessage({type:'emersion-load-draft',caseData:{...data,displayTitle:data.displayTitle||c.title}},location.origin)};
-    frame.src='faculty-editor-development.html';
+    const payload={type:'emersion-load-draft',caseData:{...data,displayTitle:data.displayTitle||c.title}};
+    const onReady=event=>{
+      if(event.source!==frame.contentWindow || (location.protocol!=='file:' && event.origin!==location.origin))return;
+      if(event.data?.type==='emersion-editor-ready')frame.contentWindow.postMessage(payload,'*');
+      if(event.data?.type==='emersion-draft-loaded'){say('Draft populated in Case Builder (not saved).');window.removeEventListener('message',onReady)}
+    };
+    window.addEventListener('message',onReady);
+    frame.onload=()=>{if(frame.contentWindow && frame.contentDocument?.readyState==='complete')frame.contentWindow.postMessage(payload,'*')};
+    frame.src='faculty-editor-fixed.html';
     $('editorPanel').scrollIntoView({block:'start'});
     say('Case Builder opened. Changes are not saved yet.');
   }
