@@ -13,7 +13,7 @@
   <div class="card"><div class="actions" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">My Faculty Workspace</h2><p id="identity" class="muted"></p></div><button id="logoutButton" type="button">Sign out</button></div></div>
   <div class="toolbar" aria-label="Case views"><button type="button" data-view="mine" aria-pressed="true">My Cases</button><button type="button" data-view="shared" aria-pressed="false">Shared With Me</button></div>
   <div class="actions"><button type="button" id="createButton" class="primary">Create New Case</button><button type="button" id="refreshButton">Refresh cases</button></div>
-  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Save Draft writes the current case to Supabase. Publishing remains disabled.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
+  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="copyPanel" class="card hidden" aria-labelledby="copyHeading"><h2 id="copyHeading">Make a copy</h2><p class="muted">Creates an independent, unpublished draft in My Cases. The original is not changed.</p><p id="copySource" class="muted"></p><label for="copyTitle">New case title</label><input id="copyTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCopy" class="primary">Create copy</button><button type="button" id="cancelCopy">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Save Draft writes the current case to Supabase. Publishing remains disabled.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
   <p class="muted">New drafts can be created. Editing, AI generation, publishing, and playlists are not connected yet.</p>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
@@ -21,7 +21,7 @@
 (()=>{
   const BASE='https://cfyewxesbxvvixnwxzoc.supabase.co';
   const $=id=>document.getElementById(id);
-  let token=null, user=null, view='mine', busy=false, activeDraft=null, saveBusy=false;
+  let token=null, user=null, view='mine', busy=false, activeDraft=null, saveBusy=false, copySourceCase=null;
   const say=text=>{$('message').textContent=text};
   const show=loggedIn=>{$('loginPanel').classList.toggle('hidden',loggedIn);$('signedInPanel').classList.toggle('hidden',!loggedIn)};
   function key(){const k=$('apiKey').value.trim();if(!k.startsWith('sb_publishable_'))throw Error('Enter your Supabase publishable key.');return k}
@@ -38,10 +38,52 @@
     if(!Array.isArray(rows))throw Error('Unexpected case response');
     const chosen=rows.filter(c=>(view==='mine')===(c.owner_id===user.id));
     const cards=$('cards');cards.replaceChildren();$('listTitle').textContent=view==='mine'?'My Cases':'Shared With Me';
-    for(const c of chosen){const card=make('article',undefined,'card');card.append(make('h3',c.title||'Untitled case'),make('p','Status: '+c.status),make('p',view==='mine'?'Owned by you':'Shared by another faculty account'),make('small','Updated: '+(c.updated_at?new Date(c.updated_at).toLocaleString():'Not available')));const openButton=make('button','Open Draft (read-only)');openButton.type='button';openButton.addEventListener('click',()=>run(()=>openDraft(c)));card.append(openButton);const editButton=make('button','Load in Case Builder');editButton.type='button';editButton.addEventListener('click',()=>run(()=>openEditor(c)));card.append(editButton);cards.append(card)}
+          // RLS controls visible collaborators; the RPC independently enforces edit permission.
+      let editorCaseIds=new Set();
+      if(view==='shared'){
+        try{
+          const collaborators=await request('/rest/v1/case_collaborators?select=case_id,role&user_id=eq.'+encodeURIComponent(user.id));
+          editorCaseIds=new Set((Array.isArray(collaborators)?collaborators:[]).filter(x=>x.role==='editor').map(x=>x.case_id));
+        }catch(error){console.warn('Collaborator roles unavailable:',error.message);}
+      }
+      for(const c of chosen){const card=make('article',undefined,'card');card.append(make('h3',c.title||'Untitled case'),make('p','Status: '+c.status),make('p',view==='mine'?'Owned by you':'Shared by another faculty account'),make('small','Updated: '+(c.updated_at?new Date(c.updated_at).toLocaleString():'Not available')));const openButton=make('button','Open Draft (read-only)');openButton.type='button';openButton.addEventListener('click',()=>run(()=>openDraft(c)));card.append(openButton);const editButton=make('button','Load in Case Builder');editButton.type='button';editButton.addEventListener('click',()=>run(()=>openEditor(c)));card.append(editButton);
+        if(c.owner_id===user.id || editorCaseIds.has(c.id)){
+          const copyButton=make('button','Make a Copy');copyButton.type='button';
+          copyButton.addEventListener('click',()=>beginCopy(c));card.append(copyButton);
+        }
+        cards.append(card)}
     if(!chosen.length)cards.append(make('p',view==='mine'?'No owned cases found.':'No shared cases found.'));
     say('Showing '+chosen.length+' '+(view==='mine'?'owned':'shared')+' case(s).');
   }
+    function beginCopy(c){
+      copySourceCase=c;
+      $('copySource').textContent='Original: '+c.title;
+      $('copyTitle').value=(c.title||'Untitled case')+' (Copy)';
+      $('copyPanel').classList.remove('hidden');$('copyPanel').scrollIntoView({block:'start'});$('copyTitle').focus();
+    }
+    function closeCopy(){copySourceCase=null;$('copyPanel').classList.add('hidden');$('copyTitle').value='';}
+    $('cancelCopy').addEventListener('click',closeCopy);
+    $('confirmCopy').addEventListener('click',()=>run(async()=>{
+      if(!token||!user||!copySourceCase)throw Error('Sign in and select a case to copy.');
+      const source=copySourceCase,title=$('copyTitle').value.trim();
+      if(!title)throw Error('Enter a title for the copy.');
+      // Read the source JSON before duplication to keep the internal title in sync.
+      const versions=await request('/rest/v1/case_versions?select=case_data&case_id=eq.'+encodeURIComponent(source.id)+'&status=eq.draft&order=version_number.desc&limit=1');
+      if(!Array.isArray(versions)||!versions.length||!versions[0].case_data)throw Error('Source draft is not accessible.');
+      const result=await request('/rest/v1/rpc/duplicate_case_draft',{method:'POST',body:JSON.stringify({p_source_case_id:source.id,p_new_title:title})});
+      if(!Array.isArray(result)||result.length!==1||!result[0].new_case_id||!result[0].new_draft_version_id)throw Error('Unexpected duplicate response. Check My Cases before retrying.');
+      const created=result[0];closeCopy();
+      // The duplication RPC copies JSON verbatim. Update the new copy only.
+      let warning='';
+      try{
+        const caseData={...versions[0].case_data,id:created.new_case_id,displayTitle:title};
+        const revision=await request('/rest/v1/rpc/save_case_draft',{method:'POST',body:JSON.stringify({p_version_id:created.new_draft_version_id,p_case_data:caseData,p_expected_revision:0})});
+        if(!Number.isInteger(revision)||revision<1)throw Error('Unexpected revision response');
+      }catch(error){warning=' The copy was created, but its internal title could not be updated: '+error.message;}
+      view='mine';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view==='mine')));
+      try{await loadCases();say('Copy created: '+title+'.'+warning)}
+      catch(error){say('Copy created (ID '+created.new_case_id+'), but refresh failed: '+error.message+warning)}
+    }));
   async function openDraft(c){
     const versions=await request('/rest/v1/case_versions?select=id,case_id,version_number,status,edit_revision,case_data&case_id=eq.'+encodeURIComponent(c.id)+'&status=eq.draft&order=version_number.desc&limit=1');
     if(!Array.isArray(versions)||!versions.length)throw Error('No accessible draft version found for this case.');
@@ -104,7 +146,7 @@
     await loadCases();
   }));
   $('logoutButton').addEventListener('click',()=>run(async()=>{
-    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
+    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');closeCopy();$('newCaseTitle').value='';show(false);say('Signed out.');
     if(oldToken){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+oldToken}})}catch{}}
   }));
   $('createButton').addEventListener('click',()=>{$('createPanel').classList.remove('hidden');$('newCaseTitle').focus()});
