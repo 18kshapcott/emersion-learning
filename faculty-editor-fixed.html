@@ -6471,6 +6471,388 @@ function scrollToBuilderSection(sectionId) {
 
 }
   
+function collectCaseDraft() {
+
+  function splitInput(id) {
+    return document.getElementById(id).value
+      .split(",")
+      .map(x => x.trim())
+      .filter(x => x);
+  }
+
+  // ✅ validation FIRST
+  const titleVal =
+  document.getElementById(
+    "newTitle"
+  )?.value.trim() || "";
+
+  // ✅ collect labs
+  const labs = {};
+
+function parseLabInput(input) {
+
+  if (!input.includes("|")) return input;
+
+  const [current, historyStr] = input.split("|");
+
+  const history = historyStr.split(",").map(item => {
+    const [value, date] = item.trim().split("(");
+
+    return {
+      value: value.trim(),
+      date: date?.replace(")", "").trim() || ""
+    };
+  });
+
+  return {
+    current: current.trim(),
+    history
+  };
+}
+
+document.querySelectorAll("#labsContainer > div").forEach(row => {
+  const selectedName =
+    row.querySelector(".labName")?.value.trim() || "";
+
+  const customName =
+    row.querySelector(".customLabName")?.value.trim() || "";
+
+  const value =
+    row.querySelector(".labValue")?.value.trim() || "";
+
+  const name =
+    selectedName === "__custom__"
+      ? customName
+      : selectedName;
+
+  if (name && value) {
+    labs[name] = parseLabInput(value);
+  }
+});
+
+  // ✅ collect home medications
+  const homeMeds = [];
+  document.querySelectorAll("#homeMedsContainer > div").forEach(row => {
+    const name = row.querySelector(".homeMedName").value.trim();
+    const dose = row.querySelector(".homeMedDose").value.trim();
+    const route = row.querySelector(".homeMedRoute").value.trim();
+    const freq = row.querySelector(".homeMedFreq").value.trim();
+const therapyDuration =
+  row.querySelector(".homeMedDuration")?.value.trim() || "";
+    if (name) {
+homeMeds.push({
+  name,
+  dose,
+  route,
+  frequency: freq,
+  therapyDuration
+});
+    }
+  });
+  // ✅ collect inpatient medications
+  const inpatientMeds = [];
+  document.querySelectorAll("#inpatientMedsContainer > div").forEach(row => {
+    const name = row.querySelector(".medName").value.trim();
+    const dose = row.querySelector(".medDose").value.trim();
+    const route = row.querySelector(".medRoute").value.trim();
+    const time = row.querySelector(".medTime").value.trim();
+    if (name) {
+      inpatientMeds.push({
+        name,
+        dose,
+        route,
+        lastGiven: time
+      });
+    }
+  });
+const interviewFactors = {};
+
+let factorCount = 1;
+
+document.querySelectorAll(
+  "#interviewContainer > div"
+).forEach(row => {
+
+  const question =
+    row.querySelector(".interviewKey")
+      .value.trim();
+
+  const response =
+    row.querySelector(".interviewValue")
+      .value.trim();
+
+  const keywords =
+    row.querySelector(".interviewKeywords")
+      ?.value
+      .split(",")
+      .map(x => x.trim())
+      .filter(Boolean) || [];
+
+  if (question && response) {
+
+    interviewFactors[`factor${factorCount}`] = {
+      question,
+      response,
+      keywords
+    };
+
+    factorCount++;
+
+  }
+
+});
+  const hints = [];
+  document.querySelectorAll("#hintsContainer .hintText").forEach(input => {
+    if (input.value.trim()) {
+      hints.push(input.value.trim());
+    }
+  });
+  const criticalElements = {};
+  document.querySelectorAll("#criticalContainer > div").forEach(row => {
+    const key = row.querySelector(".criticalKey").value.trim().toLowerCase();
+    const points = Number(row.querySelector(".criticalPoints").value || 0);
+    const value = row.querySelector(".criticalValue").value.trim();
+    if (key) {
+      criticalElements[key] = {
+        points: points,
+        feedback: value
+      };
+    }
+  });
+  const teachingPearls = [];
+  document.querySelectorAll("#pearlsContainer .pearlText").forEach(input => {
+    if (input.value.trim()) {
+      teachingPearls.push(input.value.trim());
+    }
+  });
+  // ✅ Primary diagnosis
+  const primaryDiagnosis =
+    document.getElementById("newPrimaryDiagnosis").value.trim();
+  const acceptableAnswers = document
+    .getElementById("diagnosisList")
+    .value
+    .split(",")
+    .map(x => x.trim().toLowerCase())
+    .filter(x => x);
+  const problems = [];
+  // PRIMARY
+  problems.push({
+    type: "primary",
+    disease: document.getElementById("newPrimaryDiagnosis").value.trim(),
+    points: Number(document.getElementById("newPrimaryPoints").value || 0),
+    acceptableAnswers: acceptableAnswers,
+    plan: {
+expected: document.getElementById("primaryPlanExpected").value
+  .split("\n")
+  .map(x => x.trim().toLowerCase())
+  .filter(x => x),
+
+      points: Number(document.getElementById("primaryPlanPoints").value || 0)
+    },
+
+    monitoring: {
+      expected: document.getElementById("primaryMonitorExpected").value
+  .split("\n")
+  .map(x => x.trim().toLowerCase())
+  .filter(x => x),
+
+      points: Number(document.getElementById("primaryMonitorPoints").value || 0)
+    }
+  });
+
+  // SECONDARY
+  document.querySelectorAll(".problemRow").forEach(row => {
+    const disease = row.querySelector(".secDisease").value.trim();
+    if (!disease) return;
+    problems.push({
+      type: "secondary",
+
+
+      disease,
+
+
+      points: Number(row.querySelector(".secPoints").value || 0),
+
+
+      acceptableAnswers: row.querySelector(".secAnswers").value
+        .split(",")
+        .map(x => x.trim().toLowerCase())
+        .filter(x => x),
+
+
+      plan: {
+        expected: row.querySelector(".secPlan").value
+  .split("\n")
+  .map(x => x.trim().toLowerCase())
+  .filter(x => x),
+
+
+        points: Number(row.querySelector(".secPlanPoints").value || 0)
+      },
+
+
+      monitoring: {
+        expected: row.querySelector(".secMonitor").value
+  .split("\n")
+  .map(x => x.trim().toLowerCase())
+  .filter(x => x),
+
+
+        points: Number(row.querySelector(".secMonitorPoints").value || 0)
+      }
+    });
+
+  });
+const scoring = {
+  primary: Number(document.getElementById("newPrimaryPoints").value || 0),
+  secondary: 0
+};
+
+
+const today = new Date().toISOString().split("T")[0];
+
+const disease = document.getElementById("newPrimaryDiagnosis").value
+  .replace(/\s+/g, "-");
+
+const standardizedTitle = `UB_PharmacyCaseWriter_${today}_${disease}`;
+
+// ✅ SINGLE newCase OBJECT
+const newCase = {
+  id: crypto.randomUUID(),
+
+  title: standardizedTitle,
+  displayTitle: titleVal,
+
+  tags: [...selectedTags],
+  author: document.getElementById("newAuthor").value,
+
+  institution:
+    document.getElementById("newInstitution").value,
+
+  name: document.getElementById("newName").value || "New Patient",
+address:
+  document.getElementById(
+    "newAddress"
+  )?.value.trim() || "",
+  setting:
+    document.getElementById("newSetting").value === "other"
+      ? document.getElementById("newSettingOther").value
+      : document.getElementById("newSetting").value,
+
+  age: document.getElementById("newAge").value,
+  gender: document.getElementById("newGender").value,
+  race: document.getElementById("newRace").value,
+
+  insurance: document.getElementById("newInsurance").value,
+  allergies: splitInput("newAllergies"),
+  immunizations: document.getElementById("newImmunizations").value,
+
+  chiefComplaint: document.getElementById("newCC").value,
+  intro: document.getElementById("newIntro").value,
+  hpi: document.getElementById("newHPI").value,
+facultyNotes:
+  document.getElementById(
+    "newFacultyNotes"
+  )?.value.trim() || "",
+  pmh: splitInput("newPMH"),
+  familyHistory: document.getElementById("newFH").value,
+patientResponses: {
+
+  adherence:
+    document.getElementById(
+      "newAdherenceResponse"
+    )?.value.trim() || "",
+
+  diet:
+    document.getElementById(
+      "newDietResponse"
+    )?.value.trim() || ""
+
+},
+  socialHistory: {
+    maritalStatus: document.getElementById("newMarital").value,
+    children: document.getElementById("newChildren").value,
+    alcohol: document.getElementById("newAlcohol").value,
+    tobacco: document.getElementById("newTobacco").value,
+    caffeine: document.getElementById("newCaffeine").value
+  },
+
+functionalStatus: {
+  mobility:
+    document.getElementById("newMobility").value,
+
+  adl:
+    document.getElementById("newADL").value,
+
+  iadl:
+    document.getElementById("newIADL").value,
+
+  caregiverSupport:
+    document.getElementById("newCaregiver").value,
+
+  fallHistory:
+    document.getElementById("newFalls").value,
+
+  additionalNotes:
+    document.getElementById("newFunctionalNotes").value
+},
+
+intakeOutput: {
+  oralIntake:
+    document.getElementById("newOralIntake").value,
+
+  ivIntake:
+    document.getElementById("newIVIntake").value,
+
+  urineOutput:
+    document.getElementById("newUrineOutput").value,
+
+  netBalance:
+    document.getElementById("newNetBalance").value,
+
+  notes:
+    document.getElementById("newIONotes").value
+},
+
+  physicalExam: {
+    notes: document.getElementById("newPE").value,
+    bp: document.getElementById("newBP").value,
+    hr: document.getElementById("newHR").value,
+    temp: document.getElementById("newTemp").value,
+  spo2: document.getElementById("newSpO2").value,
+    weight: document.getElementById("newWeight").value,
+    height: document.getElementById("newHeight").value,
+    bmi: document.getElementById("newBMI").value
+  },
+
+  medications: homeMeds,
+  inpatientMeds: inpatientMeds,
+  labs: labs,
+diagnosticImages: {
+  ekg: splitAndFixLinks("newEKG"),
+  cgm: splitAndFixLinks("newCGM"),
+  chest_xray: splitAndFixLinks("newCXR"),
+  chest_xray_report:
+    document.getElementById("newCXRReport").value
+},
+
+
+  interviewFactors: interviewFactors,
+  hints: hints,
+  criticalElements: criticalElements,
+  teachingPearls: teachingPearls,
+
+  diagnosis: primaryDiagnosis,
+  diagnoses: acceptableAnswers,
+
+  scoring: scoring,
+  problems: problems
+};
+
+
+  return newCase;
+}
+
 function addCaseFull() {
 
   function splitInput(id) {
@@ -11796,6 +12178,34 @@ enableQueryEnterKey();
 </footer>
 
 <script>
+
+let draftBridgeLoaded = false;
+let loadedCaseIdentity = null;
+let draftSavePending = false;
+function draftStatus(text){ const el=document.getElementById('draftSaveStatus');if(el)el.textContent=text; }
+function sendDraftToWorkspace(){
+  if(!draftBridgeLoaded || window.parent===window){draftStatus('Open a draft from Faculty Workspace first.');return;}
+  if(draftSavePending)return;
+  try{
+    const caseData=collectCaseDraft();
+    if(loadedCaseIdentity?.id)caseData.id=loadedCaseIdentity.id;
+    if(loadedCaseIdentity?.title)caseData.title=loadedCaseIdentity.title;
+    if(!caseData || typeof caseData!=='object' || Array.isArray(caseData))throw Error('Invalid case data');
+    draftSavePending=true;
+    document.getElementById('saveSupabaseDraft').disabled=true;
+    draftStatus('Saving draft...');
+    window.parent.postMessage({type:'emersion-save-draft',caseData},location.origin);
+  }catch(error){draftStatus('Could not collect draft: '+error.message);}
+}
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent || event.origin!==location.origin)return;
+  if(event.data?.type==='emersion-save-result'){
+    draftSavePending=false;
+    document.getElementById('saveSupabaseDraft').disabled=false;
+    draftStatus(event.data.ok?'Draft saved to Supabase. Revision '+event.data.revision+'.':('Save failed: '+(event.data.error||'Unknown error')));
+  }
+});
+
 // Development-only case editor bridge. Never receives credentials or tokens.
 window.addEventListener('DOMContentLoaded', () => {
   const editor = document.getElementById('facultySection');
@@ -11811,7 +12221,7 @@ window.addEventListener('DOMContentLoaded', () => {
   editor.style.setProperty('display','block','important');
   const banner = document.createElement('div');
   banner.style.cssText='padding:14px;background:#064e3b;color:white;margin:12px 0;border-radius:8px';
-  banner.textContent='Development editor: draft loading only. Changes are NOT saved to Supabase. Return to Faculty Workspace when finished.';
+  banner.textContent='Development editor: Save Draft writes to Supabase. Publishing is not connected. Use fictional data only.';
   editor.prepend(banner);
   window.parent.postMessage({type:'emersion-editor-ready'}, '*');
 });
@@ -11820,7 +12230,7 @@ window.addEventListener('message', event => {
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
-  try { loadCaseIntoBuilder(d); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
+  try { loadCaseIntoBuilder(d); loadedCaseIdentity={id:d.id||null,title:d.title||null}; draftBridgeLoaded=true; draftStatus('Draft loaded. Save Draft is available.'); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
 </script></body>
