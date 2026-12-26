@@ -8082,6 +8082,11 @@ function addPlanKeyRow() {
 // LEARNER / FACULTY ENTRY CONTROL
 // =====================================
 
+// Redirect the retired faculty-tools entry to the authenticated Workspace.
+if (window.location.hash === "#faculty-tools") window.location.replace("faculty-workspace.html");
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#faculty-tools") window.location.replace("faculty-workspace.html");
+});
 function updateFacultyEntryVisibility() {
 
   const facultyTools =
