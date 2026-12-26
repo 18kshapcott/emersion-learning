@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EMeRsion Faculty Workspace | Account Development</title><style>
 :root{color-scheme:dark;font-family:system-ui,Arial,sans-serif;background:#020617;color:#e2e8f0}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:28px 18px}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #334155;padding-bottom:20px}h1{margin:0;font-size:1.7rem}h2{font-size:1.2rem}p{line-height:1.5;color:#cbd5e1}.muted{color:#94a3b8;font-size:.9rem}.badge{display:inline-block;padding:4px 9px;border-radius:999px;background:#1e293b;color:#a7f3d0;font-size:.8rem}.notice{border:1px solid #a16207;background:#422006;padding:12px;border-radius:8px;margin:18px 0}.actions{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}button,input,textarea,select{font:inherit}button{border:1px solid #475569;background:#334155;color:white;border-radius:8px;padding:10px 13px;cursor:pointer}button:hover{background:#475569}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #a7f3d0;outline-offset:2px}.primary{background:#047857;border-color:#059669}.primary:hover{background:#059669}.danger{color:#fecaca}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}.card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:17px}.card h3{margin:0 0 9px}.card .actions{margin-bottom:0}.hidden{display:none!important}label{display:block;margin:12px 0 5px;font-weight:600}input,textarea,select{width:100%;border:1px solid #475569;border-radius:7px;background:#1e293b;color:#fff;padding:10px}textarea{min-height:110px;resize:vertical}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.toolbar button[aria-pressed=true]{background:#065f46;border-color:#34d399}small{color:#94a3b8}#message{min-height:24px;color:#a7f3d0}ul{padding-left:20px}li{margin:7px 0}
- .brand-kicker{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#6ee7b7;font-weight:800;margin-bottom:7px}.header-right{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.home-link{color:#cbd5e1;border:1px solid #475569;background:#0f172a;padding:9px 13px;border-radius:8px;text-decoration:none;font-size:.9rem}.home-link:hover{background:#1e293b;color:#fff}.home-link:focus-visible{outline:2px solid #818cf8;outline-offset:2px}footer{border-top:1px solid #1e293b;margin:34px auto 0;max-width:1050px;padding:20px 18px 28px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#94a3b8;font-size:.85rem}footer span:first-child{color:#e2e8f0;font-weight:700} .card{box-shadow:0 8px 22px rgba(0,0,0,.15)}.toolbar{border-bottom:1px solid #334155;padding-bottom:14px}.toolbar button[aria-pressed=true]{color:#d1fae5} </style></head><body><main id="workspace"><header><div><div class="brand-kicker">EMeRsion Learning</div><h1>Faculty Workspace</h1><p class="muted">Create, manage, and organize clinical cases</p></div><div class="header-right"><span class="badge">Faculty Tools · Development</span><a class="home-link" href="app.html#faculty-tools">Open Case Builder</a><a class="home-link" href="https://emersionrx.com/">EMeRsion Home</a></div></header><div class="notice"><strong>Development environment only.</strong> Faculty authentication and case listings are connected to Supabase. Editing, publishing, and playlists are not connected yet. Use fictional cases only.</div>
+ .brand-kicker{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#6ee7b7;font-weight:800;margin-bottom:7px}.header-right{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.home-link{color:#cbd5e1;border:1px solid #475569;background:#0f172a;padding:9px 13px;border-radius:8px;text-decoration:none;font-size:.9rem}.home-link:hover{background:#1e293b;color:#fff}.home-link:focus-visible{outline:2px solid #818cf8;outline-offset:2px}footer{border-top:1px solid #1e293b;margin:34px auto 0;max-width:1050px;padding:20px 18px 28px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#94a3b8;font-size:.85rem}footer span:first-child{color:#e2e8f0;font-weight:700} .card{box-shadow:0 8px 22px rgba(0,0,0,.15)}.toolbar{border-bottom:1px solid #334155;padding-bottom:14px}.toolbar button[aria-pressed=true]{color:#d1fae5} </style></head><body><main id="workspace"><header><div><div class="brand-kicker">EMeRsion Learning</div><h1>Faculty Workspace</h1><p class="muted">Create, manage, and organize clinical cases</p></div><div class="header-right"><span class="badge">Faculty Tools · Development</span><a class="home-link" href="app.html#faculty-tools">Open Case Builder</a><a class="home-link" href="https://emersionrx.com/">EMeRsion Home</a></div></header><div class="notice"><strong>Development environment only.</strong> Faculty authentication and case listings are connected to Supabase. Draft editing and saving are in development testing. Publishing and playlists are not connected. Use fictional cases only.</div>
 <section class="card" id="loginPanel">
   <h2>Faculty sign-in</h2>
   <p class="muted">Use an existing Supabase development account. Public registration is not enabled here.</p>
@@ -13,7 +13,7 @@
   <div class="card"><div class="actions" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">My Faculty Workspace</h2><p id="identity" class="muted"></p></div><button id="logoutButton" type="button">Sign out</button></div></div>
   <div class="toolbar" aria-label="Case views"><button type="button" data-view="mine" aria-pressed="true">My Cases</button><button type="button" data-view="shared" aria-pressed="false">Shared With Me</button></div>
   <div class="actions"><button type="button" id="createButton" class="primary">Create New Case</button><button type="button" id="refreshButton">Refresh cases</button></div>
-  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Editing is local to this page until Save Draft is connected. Do not rely on changes being saved.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
+  <section class="card hidden" id="createPanel"><h2>Create a draft</h2><p class="muted">Creates an empty unpublished draft. Editing and AI generation are not connected yet.</p><label for="newCaseTitle">Case title</label><input id="newCaseTitle" maxlength="200"><div class="actions"><button type="button" id="confirmCreate" class="primary">Create draft</button><button type="button" id="cancelCreate">Cancel</button></div></section><section id="draftPreview" class="card hidden" aria-live="polite"><div class="actions" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Draft preview</h2><button type="button" id="closePreview">Back to My Cases</button></div><p class="muted">Read-only inspection. The full Case Builder and Save Draft will be connected next.</p><div id="previewDetails"></div></section><section id="editorPanel" class="card hidden"><div class="actions" style="justify-content:space-between"><h2>Case Builder (development)</h2><button type="button" id="closeEditor">Back to cases</button></div><p class="muted">Save Draft writes the current case to Supabase. Publishing remains disabled.</p><iframe id="caseEditorFrame" title="EMeRsion Case Builder" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe></section><h2 id="listTitle">My Cases</h2><div id="cards" class="grid"></div>
   <p class="muted">New drafts can be created. Editing, AI generation, publishing, and playlists are not connected yet.</p>
 </section>
 <div id="message" role="status" aria-live="polite"></div>
@@ -21,7 +21,7 @@
 (()=>{
   const BASE='https://cfyewxesbxvvixnwxzoc.supabase.co';
   const $=id=>document.getElementById(id);
-  let token=null, user=null, view='mine', busy=false;
+  let token=null, user=null, view='mine', busy=false, activeDraft=null, saveBusy=false;
   const say=text=>{$('message').textContent=text};
   const show=loggedIn=>{$('loginPanel').classList.toggle('hidden',loggedIn);$('signedInPanel').classList.toggle('hidden',!loggedIn)};
   function key(){const k=$('apiKey').value.trim();if(!k.startsWith('sb_publishable_'))throw Error('Enter your Supabase publishable key.');return k}
@@ -55,12 +55,13 @@
   }
   $('closePreview').addEventListener('click',()=>{$('draftPreview').classList.add('hidden');$('listTitle').scrollIntoView({block:'start'})});
   async function openEditor(c){
-    const versions=await request('/rest/v1/case_versions?select=id,case_data,version_number&case_id=eq.'+encodeURIComponent(c.id)+'&status=eq.draft&order=version_number.desc&limit=1');
+    const versions=await request('/rest/v1/case_versions?select=id,case_data,version_number,edit_revision&case_id=eq.'+encodeURIComponent(c.id)+'&status=eq.draft&order=version_number.desc&limit=1');
     if(!Array.isArray(versions)||!versions.length)throw Error('No accessible draft found.');
     const data=versions[0].case_data;
     if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid case JSON.');
     $('editorPanel').classList.remove('hidden');
     const frame=$('caseEditorFrame');
+    activeDraft={versionId:versions[0].id,revision:versions[0].edit_revision};
     const payload={type:'emersion-load-draft',caseData:{...data,displayTitle:data.displayTitle||c.title}};
     const onReady=event=>{
       if(event.source!==frame.contentWindow || (location.protocol!=='file:' && event.origin!==location.origin))return;
@@ -69,11 +70,29 @@
     };
     window.addEventListener('message',onReady);
     frame.onload=()=>{if(frame.contentWindow && frame.contentDocument?.readyState==='complete')frame.contentWindow.postMessage(payload,'*')};
-    frame.src='faculty-editor-fixed.html';
+    frame.src='faculty-editor-save-draft.html';
     $('editorPanel').scrollIntoView({block:'start'});
     say('Case Builder opened. Changes are not saved yet.');
   }
-  $('closeEditor').addEventListener('click',()=>{$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden')});
+  window.addEventListener('message',async event=>{
+    const frame=$('caseEditorFrame');
+    if(event.source!==frame.contentWindow || event.origin!==location.origin || event.data?.type!=='emersion-save-draft')return;
+    const respond=(ok,revision,error)=>frame.contentWindow?.postMessage({type:'emersion-save-result',ok,revision,error},location.origin);
+    if(saveBusy){respond(false,null,'A save is already in progress.');return;}
+    if(!token || !user || !activeDraft){respond(false,null,'Sign in and open a draft first.');return;}
+    const data=event.data.caseData;
+    if(!data || typeof data!=='object' || Array.isArray(data)){respond(false,null,'Invalid case JSON.');return;}
+    saveBusy=true;
+    try{
+      const revision=await request('/rest/v1/rpc/save_case_draft',{method:'POST',body:JSON.stringify({p_version_id:activeDraft.versionId,p_case_data:data,p_expected_revision:activeDraft.revision})});
+      if(!Number.isInteger(revision) || revision<=activeDraft.revision)throw Error('Unexpected revision response. Refresh before retrying.');
+      activeDraft.revision=revision;
+      respond(true,revision);
+      say('Draft saved successfully. Revision '+revision+'.');
+    }catch(error){respond(false,null,error.message);say('Save failed: '+error.message+' If this is a revision conflict, return to cases and reopen the draft.');}
+    finally{saveBusy=false;}
+  });
+  $('closeEditor').addEventListener('click',()=>{activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden')});
   async function run(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn()}catch(err){say('Error: '+err.message)}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false}}
   $('loginButton').addEventListener('click',()=>run(async()=>{
     const email=$('email').value.trim(),password=$('password').value;
@@ -85,7 +104,7 @@
     await loadCases();
   }));
   $('logoutButton').addEventListener('click',()=>run(async()=>{
-    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
+    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');$('newCaseTitle').value='';show(false);say('Signed out.');
     if(oldToken){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+oldToken}})}catch{}}
   }));
   $('createButton').addEventListener('click',()=>{$('createPanel').classList.remove('hidden');$('newCaseTitle').focus()});
