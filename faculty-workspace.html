@@ -471,6 +471,16 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       Publishing remains disabled.
     </p>
 
+<div
+  id="workspaceDraftStatus"
+  class="notice hidden"
+  role="status"
+  aria-live="polite"
+>
+  Unsaved changes in Case Builder.
+  Save your draft before leaving.
+</div>
+    
     <iframe
       id="caseEditorFrame"
       title="EMeRsion Case Builder"
@@ -510,6 +520,40 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   let activeDraft = null;
   let saveBusy = false;
+  // =====================================
+// STEP 60: UNSAVED CHANGES PROTECTION
+// =====================================
+
+let workspaceDraftDirty = false;
+
+function updateWorkspaceDraftStatus() {
+  const indicator = $('workspaceDraftStatus');
+
+  if (!indicator) return;
+
+  indicator.classList.toggle(
+    'hidden',
+    !workspaceDraftDirty
+  );
+}
+
+function confirmDiscardChanges() {
+  if (!workspaceDraftDirty && !saveBusy) {
+    return true;
+  }
+
+  return window.confirm(
+    'You have unsaved changes or a save in progress.\n\n' +
+    'Leaving now may discard your latest edits.\n\n' +
+    'Continue without saving?'
+  );
+}
+
+function resetWorkspaceDraftState() {
+  workspaceDraftDirty = false;
+  updateWorkspaceDraftStatus();
+}
+
   let copySourceCase = null;
 
   let recoveryToken = null;
@@ -1528,11 +1572,13 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       throw Error('Invalid case JSON.');
     }
 
-    $('editorPanel').classList.remove('hidden');
+$('editorPanel').classList.remove('hidden');
 
-    const frame = $('caseEditorFrame');
+resetWorkspaceDraftState();
 
-    activeDraft = {
+const frame = $('caseEditorFrame');
+
+activeDraft = {
       versionId: versions[0].id,
       revision: versions[0].edit_revision
     };
@@ -1591,6 +1637,29 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     say('Case Builder opened. Changes are not saved yet.');
   }
 
+// =====================================
+// STEP 60I: RECEIVE EDITOR CHANGE STATUS
+// =====================================
+
+window.addEventListener('message', event => {
+  const frame = $('caseEditorFrame');
+
+  if (
+    event.source !== frame.contentWindow ||
+    event.origin !== location.origin ||
+    !activeDraft
+  ) {
+    return;
+  }
+
+  if (event.data?.type === 'emersion-draft-status') {
+    workspaceDraftDirty =
+      event.data.dirty === true;
+
+    updateWorkspaceDraftStatus();
+  }
+});
+  
   window.addEventListener('message', async event => {
     const frame = $('caseEditorFrame');
 
@@ -1668,12 +1737,21 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     }
   });
 
-  $('closeEditor').addEventListener('click', () => {
-    activeDraft = null;
+$('closeEditor').addEventListener('click', () => {
+  if (!confirmDiscardChanges()) return;
 
-    $('caseEditorFrame').src = 'about:blank';
-    $('editorPanel').classList.add('hidden');
+  activeDraft = null;
+
+  $('caseEditorFrame').src = 'about:blank';
+
+  $('editorPanel').classList.add('hidden');
+
+  resetWorkspaceDraftState();
+
+  $('listTitle').scrollIntoView({
+    block: 'start'
   });
+});
 
   // ==================================================
   // FACULTY REGISTRATION
@@ -1833,9 +1911,11 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   // SIGN OUT
   // ==================================================
 
-  $('logoutButton').addEventListener('click', () =>
-    run(async () => {
-      const oldToken = token;
+$('logoutButton').addEventListener('click', () =>
+  run(async () => {
+    if (!confirmDiscardChanges()) return;
+
+    const oldToken = token;
 
       token = null;
       user = null;
@@ -1852,6 +1932,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       $('caseEditorFrame').src = 'about:blank';
       $('editorPanel').classList.add('hidden');
       $('createPanel').classList.add('hidden');
+    resetWorkspaceDraftState();
 
       closeCopy();
 
@@ -1969,6 +2050,19 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     )
   );
 
+// =====================================
+// STEP 60L: BROWSER NAVIGATION WARNING
+// =====================================
+
+window.addEventListener('beforeunload', event => {
+  if (!workspaceDraftDirty && !saveBusy) {
+    return;
+  }
+
+  event.preventDefault();
+  event.returnValue = '';
+});
+  
   // ==================================================
   // INITIALIZATION
   // ==================================================
