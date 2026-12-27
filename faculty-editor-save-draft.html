@@ -12264,33 +12264,95 @@ function establishDraftBaseline() {
 
   
 function draftStatus(text){ const el=document.getElementById('draftSaveStatus');if(el)el.textContent=text; }
-function sendDraftToWorkspace(){
-  if(!draftBridgeLoaded || window.parent===window){draftStatus('Open a draft from Faculty Workspace first.');return;}
-  if(draftSavePending)return;
-  try{
-    const caseData=collectCaseDraft();
-    if(loadedCaseIdentity?.id)caseData.id=loadedCaseIdentity.id;
-    if(loadedCaseIdentity?.title)caseData.title=loadedCaseIdentity.title;
-    if(!caseData || typeof caseData!=='object' || Array.isArray(caseData))throw Error('Invalid case data');
-    draftSavePending=true;
-    document.getElementById('saveSupabaseDraft').disabled=true;
-    draftStatus('Saving draft...');
-    window.parent.postMessage({type:'emersion-save-draft',caseData},location.origin);
-  }catch(error){draftStatus('Could not collect draft: '+error.message);}
-}
-window.addEventListener('message',event=>{
-  if(event.source!==window.parent || event.origin!==location.origin)return;
-  if(event.data?.type==='emersion-save-result'){
-    draftSavePending=false;
-    document.getElementById('saveSupabaseDraft').disabled=false;
-    draftStatus(event.data.ok?'Draft saved to Supabase. Revision '+event.data.revision+'.':('Save failed: '+(event.data.error||'Unknown error')));
+function sendDraftToWorkspace() {
+  if (!draftBridgeLoaded || window.parent === window) {
+    draftStatus('Open a draft from Faculty Workspace first.');
+    return;
   }
+
+  if (draftSavePending) return;
+
+  try {
+    const caseData = collectCaseDraft();
+
+    if (loadedCaseIdentity?.id) {
+      caseData.id = loadedCaseIdentity.id;
+    }
+
+    if (loadedCaseIdentity?.title) {
+      caseData.title = loadedCaseIdentity.title;
+    }
+
+    if (!caseData || typeof caseData !== 'object' ||
+        Array.isArray(caseData)) {
+      throw Error('Invalid case data');
+    }
+
+    // Capture exactly what is being saved.
+    draftSavingSnapshot = getDraftSnapshot();
+
+    draftSavePending = true;
+
+    document.getElementById('saveSupabaseDraft').disabled = true;
+
+    draftStatus('Saving draft...');
+
+    window.parent.postMessage({
+      type: 'emersion-save-draft',
+      caseData
+    }, location.origin);
+
+  } catch (error) {
+    draftSavingSnapshot = null;
+    draftStatus('Could not collect draft: ' + error.message);
+    updateDraftDirty(true);
+  }
+}
 });
 
 // Development-only case editor bridge. Never receives credentials or tokens.
 window.addEventListener('DOMContentLoaded', () => {
   const editor = document.getElementById('facultySection');
   if (!editor) return;
+// =====================================
+// STEP 60D: DETECT CASE BUILDER CHANGES
+// =====================================
+
+// Detect edits to text fields, dropdowns,
+// medication details, labs, and other inputs.
+editor.addEventListener(
+  'input',
+  scheduleDraftCheck
+);
+
+editor.addEventListener(
+  'change',
+  scheduleDraftCheck
+);
+
+// Detect dynamically added or removed rows,
+// including medications, labs, interview
+// factors, critical elements, and problems.
+const draftObserver = new MutationObserver(
+  mutations => {
+    if (!draftTrackingReady) return;
+
+    const structuralChange = mutations.some(
+      mutation =>
+        mutation.type === 'childList'
+    );
+
+    if (structuralChange) {
+      scheduleDraftCheck();
+    }
+  }
+);
+
+draftObserver.observe(editor, {
+  childList: true,
+  subtree: true
+});
+  
   let node = editor;
   while (node && node !== document.querySelector('main')) {
     for (const sibling of Array.from(node.parentElement.children)) {
@@ -12311,7 +12373,31 @@ window.addEventListener('message', event => {
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
-  try { loadCaseIntoBuilder(d); loadedCaseIdentity={id:d.id||null,title:d.title||null}; draftBridgeLoaded=true; draftStatus('Draft loaded. Save Draft is available.'); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
+try {
+  draftTrackingReady = false;
+
+  loadCaseIntoBuilder(d);
+
+  loadedCaseIdentity = {
+    id: d.id || null,
+    title: d.title || null
+  };
+
+  draftBridgeLoaded = true;
+
+  draftStatus(
+    'Draft loaded. Save Draft is available.'
+  );
+
+  // Establish the original saved state
+  // after the Case Builder finishes loading.
+  establishDraftBaseline();
+
+  window.parent.postMessage({
+    type: 'emersion-draft-loaded'
+  }, location.origin);
+
+}
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
 </script></body>
