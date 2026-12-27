@@ -12235,5 +12235,211 @@ window.addEventListener('message', event => {
   try { loadCaseIntoBuilder(d); loadedCaseIdentity={id:d.id||null,title:d.title||null}; draftBridgeLoaded=true; draftStatus('Draft loaded. Save Draft is available.'); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
+<script>
+/*
+ * EMeRsion Step 60
+ * Unsaved Changes Protection
+ *
+ * Development Faculty Case Builder
+ */
+
+(() => {
+  'use strict';
+
+  let trackingEnabled = false;
+  let baseline = null;
+  let dirty = false;
+  let saveSnapshot = null;
+  let savePending = false;
+  let changeTimer = null;
+
+  const editor = document.getElementById('facultySection');
+
+  if (!editor) return;
+
+  const indicator = document.createElement('div');
+
+  indicator.id = 'draftChangeIndicator';
+
+  indicator.setAttribute('role', 'status');
+  indicator.setAttribute('aria-live', 'polite');
+
+  indicator.className =
+    'mt-3 rounded-lg border border-slate-600 ' +
+    'bg-slate-800 p-3 text-sm text-slate-300';
+
+  indicator.textContent =
+    'Open a draft to begin editing.';
+
+  const saveButton =
+    document.getElementById('saveSupabaseDraft');
+
+  if (saveButton?.parentElement) {
+    saveButton.parentElement.insertBefore(
+      indicator,
+      saveButton
+    );
+  }
+
+  function snapshot() {
+    if (typeof collectCaseDraft !== 'function') {
+      throw Error('Case collection function unavailable.');
+    }
+
+    const data = collectCaseDraft();
+
+    delete data.id;
+    delete data.title;
+
+    return JSON.stringify(data);
+  }
+
+  function notifyParent() {
+    if (window.parent === window) return;
+
+    window.parent.postMessage({
+      type: 'emersion-draft-status',
+      dirty
+    }, location.origin);
+  }
+
+  function updateIndicator() {
+    indicator.textContent = dirty
+      ? 'Unsaved changes. Select Save Draft before leaving.'
+      : 'All changes saved.';
+
+    indicator.className = dirty
+      ? 'mt-3 rounded-lg border border-amber-500 ' +
+        'bg-amber-950/30 p-3 text-sm text-amber-200'
+      : 'mt-3 rounded-lg border border-emerald-600 ' +
+        'bg-emerald-950/30 p-3 text-sm text-emerald-200';
+  }
+
+  function setDirty(value) {
+    if (!trackingEnabled) return;
+
+    const next = Boolean(value);
+
+    if (dirty === next) return;
+
+    dirty = next;
+
+    updateIndicator();
+    notifyParent();
+  }
+
+  function checkChanges() {
+    if (!trackingEnabled) return;
+
+    try {
+      setDirty(snapshot() !== baseline);
+    } catch (error) {
+      console.warn('Draft comparison failed:', error);
+      setDirty(true);
+    }
+  }
+
+  function scheduleCheck() {
+    if (!trackingEnabled) return;
+
+    clearTimeout(changeTimer);
+
+    changeTimer = setTimeout(checkChanges, 150);
+  }
+
+  function establishBaseline() {
+    clearTimeout(changeTimer);
+
+    trackingEnabled = false;
+
+    baseline = snapshot();
+    saveSnapshot = null;
+    dirty = false;
+
+    trackingEnabled = true;
+
+    updateIndicator();
+    notifyParent();
+  }
+
+  editor.addEventListener('input', scheduleCheck);
+  editor.addEventListener('change', scheduleCheck);
+
+  const observer = new MutationObserver(mutations => {
+    if (!trackingEnabled) return;
+
+    if (mutations.some(m => m.type === 'childList')) {
+      scheduleCheck();
+    }
+  });
+
+  observer.observe(editor, {
+    childList: true,
+    subtree: true
+  });
+
+  /*
+   * Track draft loading.
+   * The existing bridge sends emersion-draft-loaded
+   * after populating the Case Builder.
+   */
+
+  const originalPostMessage =
+    window.parent.postMessage.bind(window.parent);
+
+  window.parent.postMessage = function(message, targetOrigin, transfer) {
+    if (message?.type === 'emersion-draft-loaded') {
+      establishBaseline();
+    }
+
+    return originalPostMessage(
+      message,
+      targetOrigin,
+      transfer
+    );
+  };
+
+  /*
+   * Track save requests and successful responses.
+   */
+
+  window.addEventListener('message', event => {
+    if (
+      event.source !== window.parent ||
+      event.origin !== location.origin
+    ) {
+      return;
+    }
+
+    if (event.data?.type === 'emersion-save-result') {
+      savePending = false;
+
+      if (event.data.ok) {
+        baseline = saveSnapshot || baseline;
+        checkChanges();
+      } else {
+        setDirty(true);
+      }
+
+      saveSnapshot = null;
+    }
+  });
+
+  if (saveButton) {
+    saveButton.addEventListener('click', () => {
+      if (!trackingEnabled) return;
+
+      try {
+        saveSnapshot = snapshot();
+        savePending = true;
+      } catch (error) {
+        console.warn('Unable to capture save snapshot:', error);
+      }
+    }, true);
+  }
+
+})();
+</script>
+  
 </script></body>
 </html>
