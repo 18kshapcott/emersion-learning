@@ -2289,11 +2289,11 @@ const savedCases = localStorage.getItem("cases");
 
 if (savedCases) {
   try {
- cases.splice(0, cases.length, ...JSON.parse(savedCases));
-   {
-    console.error("Failed to load saved cases");
+    cases.splice(0, cases.length, ...JSON.parse(savedCases));
+  } catch (error) {
+    console.error("Failed to load saved cases:", error);
   }
-};
+}
 
 
 let currentCase = null;
