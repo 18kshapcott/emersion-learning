@@ -12235,7 +12235,5 @@ window.addEventListener('message', event => {
   try { loadCaseIntoBuilder(d); loadedCaseIdentity={id:d.id||null,title:d.title||null}; draftBridgeLoaded=true; draftStatus('Draft loaded. Save Draft is available.'); window.parent.postMessage({type:'emersion-draft-loaded'}, '*'); }
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
-<script>
-  
 </script></body>
 </html>
