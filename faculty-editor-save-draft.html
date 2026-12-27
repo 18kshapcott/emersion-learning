@@ -2290,7 +2290,7 @@ const savedCases = localStorage.getItem("cases");
 if (savedCases) {
   try {
  cases.splice(0, cases.length, ...JSON.parse(savedCases));
-  } catch {
+   {
     console.error("Failed to load saved cases");
   }
 };
@@ -12308,6 +12308,58 @@ function sendDraftToWorkspace() {
     updateDraftDirty(true);
   }
 }
+
+// =====================================
+// STEP 60F: HANDLE SUPABASE SAVE RESULTS
+// =====================================
+
+window.addEventListener('message', event => {
+  if (
+    event.source !== window.parent ||
+    event.origin !== location.origin
+  ) {
+    return;
+  }
+
+  if (event.data?.type !== 'emersion-save-result') {
+    return;
+  }
+
+  draftSavePending = false;
+
+  const saveButton =
+    document.getElementById('saveSupabaseDraft');
+
+  if (saveButton) {
+    saveButton.disabled = false;
+  }
+
+  if (event.data.ok) {
+    // Only the submitted version is confirmed saved.
+    if (draftSavingSnapshot !== null) {
+      draftBaseline = draftSavingSnapshot;
+    }
+
+    draftStatus(
+      'Draft saved to Supabase. Revision ' +
+      event.data.revision + '.'
+    );
+
+    // Detect additional edits made while saving.
+    clearTimeout(draftChangeTimer);
+    checkDraftChanges();
+
+  } else {
+    draftStatus(
+      'Save failed: ' +
+      (event.data.error || 'Unknown error')
+    );
+
+    updateDraftDirty(true);
+  }
+
+  draftSavingSnapshot = null;
+  notifyDraftDirty();
 });
 
 // Development-only case editor bridge. Never receives credentials or tokens.
