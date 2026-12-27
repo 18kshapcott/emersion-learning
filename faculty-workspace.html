@@ -109,7 +109,11 @@ textarea { min-height: 110px; resize: vertical; }
   color: #d1fae5;
 }
 small { color: #94a3b8; }
-#message { min-height: 24px; color: #a7f3d0; margin-top: 18px; }
+#message {
+  min-height: 24px;
+  color: #a7f3d0;
+  margin-top: 18px;
+}
 ul { padding-left: 20px; }
 li { margin: 7px 0; }
 .brand-kicker {
@@ -191,6 +195,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   Use fictional cases only.
 </div>
 
+<!-- LOGIN -->
+
 <section class="card auth-card" id="loginPanel">
   <h2>Faculty sign-in</h2>
   <p class="muted">Sign in using your approved EMeRsion faculty account.</p>
@@ -203,6 +209,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   <div class="actions">
     <button id="loginButton" class="primary" type="button">Sign in</button>
+    <button id="forgotPasswordButton" type="button">Forgot Password?</button>
   </div>
 
   <div class="auth-switch">
@@ -210,6 +217,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     <button id="showRegistration" type="button">Create a Faculty Account</button>
   </div>
 </section>
+
+<!-- REGISTRATION -->
 
 <section class="card auth-card hidden" id="registrationPanel">
   <h2>Create a Faculty Account</h2>
@@ -239,6 +248,59 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   <p id="registrationNotice" role="status" aria-live="polite"></p>
 </section>
+
+<!-- PASSWORD RECOVERY REQUEST -->
+
+<section class="card auth-card hidden" id="recoveryRequestPanel">
+  <h2>Reset Your Password</h2>
+
+  <p class="muted">
+    Enter the email address associated with your EMeRsion faculty account.
+    If an account exists, you'll receive a password-reset link.
+  </p>
+
+  <label for="recoveryEmail">Email address</label>
+  <input id="recoveryEmail" type="email" autocomplete="email">
+
+  <div class="actions">
+    <button id="sendRecoveryButton" class="primary" type="button">
+      Send Reset Link
+    </button>
+    <button id="cancelRecoveryButton" type="button">
+      Back to Sign In
+    </button>
+  </div>
+</section>
+
+<!-- NEW PASSWORD -->
+
+<section class="card auth-card hidden" id="newPasswordPanel">
+  <h2>Set a New Password</h2>
+
+  <p class="muted">
+    Your recovery link has been verified.
+    Choose a new password containing at least 12 characters.
+  </p>
+
+  <label for="newPassword">New password</label>
+  <input id="newPassword" type="password"
+         autocomplete="new-password" minlength="12">
+
+  <label for="confirmNewPassword">Confirm new password</label>
+  <input id="confirmNewPassword" type="password"
+         autocomplete="new-password" minlength="12">
+
+  <div class="actions">
+    <button id="updatePasswordButton" class="primary" type="button">
+      Update Password
+    </button>
+    <button id="cancelNewPasswordButton" type="button">
+      Cancel
+    </button>
+  </div>
+</section>
+
+<!-- SIGNED-IN WORKSPACE -->
 
 <section class="hidden" id="signedInPanel">
 
@@ -348,12 +410,27 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   let saveBusy = false;
   let copySourceCase = null;
 
-  const say = text => { $('message').textContent = text; };
+  // Recovery credentials are separate from normal workspace authentication.
+  let recoveryToken = null;
+
+  const say = text => {
+    $('message').textContent = text;
+  };
+
+  function showPanel(panelId) {
+    [
+      'loginPanel',
+      'registrationPanel',
+      'recoveryRequestPanel',
+      'newPasswordPanel',
+      'signedInPanel'
+    ].forEach(id => {
+      $(id).classList.toggle('hidden', id !== panelId);
+    });
+  }
 
   const show = loggedIn => {
-    $('loginPanel').classList.toggle('hidden', loggedIn);
-    $('signedInPanel').classList.toggle('hidden', !loggedIn);
-    if (loggedIn) $('registrationPanel').classList.add('hidden');
+    showPanel(loggedIn ? 'signedInPanel' : 'loginPanel');
   };
 
   function key() {
@@ -397,12 +474,299 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     return e;
   }
 
+  // --------------------------------------------------
+  // PASSWORD RECOVERY
+  // --------------------------------------------------
+
+  const RECOVERY_REDIRECT =
+    'https://emersion-development.18kshapcott.workers.dev/faculty-workspace';
+
+  function clearRecoveryCredentials() {
+    recoveryToken = null;
+    $('newPassword').value = '';
+    $('confirmNewPassword').value = '';
+  }
+
+  function cleanRecoveryURL() {
+    const clean = new URL(window.location.href);
+
+    clean.hash = '';
+
+    [
+      'access_token',
+      'refresh_token',
+      'token_hash',
+      'type',
+      'code',
+      'error',
+      'error_code',
+      'error_description',
+      'expires_in',
+      'expires_at',
+      'provider_token',
+      'provider_refresh_token'
+    ].forEach(param => clean.searchParams.delete(param));
+
+    window.history.replaceState(
+      null,
+      '',
+      clean.pathname + clean.search
+    );
+  }
+
+  async function validateRecoveryToken(accessToken) {
+    if (!accessToken) {
+      throw Error('Recovery token is missing.');
+    }
+
+    const response = await fetch(BASE + '/auth/v1/user', {
+      method: 'GET',
+      headers: {
+        'apikey': PUBLISHABLE_KEY,
+        'Authorization': 'Bearer ' + accessToken
+      },
+      cache: 'no-store'
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok || !result?.id) {
+      throw Error('Recovery session is invalid or expired.');
+    }
+
+    return result;
+  }
+
+  async function handleRecoveryRedirect() {
+    const hash = new URLSearchParams(
+      window.location.hash.replace(/^#/, '')
+    );
+
+    const query = new URLSearchParams(window.location.search);
+
+    const error = hash.get('error_description') ||
+                  query.get('error_description') ||
+                  hash.get('error') ||
+                  query.get('error');
+
+    const accessToken = hash.get('access_token');
+    const recoveryType = hash.get('type') || query.get('type');
+
+    const tokenHash = query.get('token_hash') ||
+                      hash.get('token_hash');
+
+    const authCode = query.get('code');
+
+    const hasRecoveryParameters =
+      !!error ||
+      !!accessToken ||
+      !!tokenHash ||
+      !!authCode;
+
+    if (!hasRecoveryParameters) {
+      return;
+    }
+
+    // Remove sensitive URL credentials immediately.
+    cleanRecoveryURL();
+
+    clearRecoveryCredentials();
+    token = null;
+    user = null;
+    showPanel('loginPanel');
+
+    if (error) {
+      say('Password recovery failed: ' + error);
+      return;
+    }
+
+    try {
+      let candidateToken = null;
+
+      if (accessToken && recoveryType === 'recovery') {
+        candidateToken = accessToken;
+      } else if (tokenHash && recoveryType === 'recovery') {
+        // Verify a token-hash recovery link with Supabase Auth.
+        const result = await request('/auth/v1/verify', {
+          method: 'POST',
+          body: JSON.stringify({
+            token_hash: tokenHash,
+            type: 'recovery'
+          })
+        });
+
+        candidateToken = result?.access_token;
+      } else if (authCode) {
+        throw Error(
+          'This recovery link uses an authorization-code flow ' +
+          'that this development page cannot complete. ' +
+          'Request a new recovery link using the configured ' +
+          'Supabase recovery email template.'
+        );
+      } else {
+        throw Error(
+          'This link does not contain a valid password-recovery session.'
+        );
+      }
+
+      await validateRecoveryToken(candidateToken);
+
+      recoveryToken = candidateToken;
+
+      showPanel('newPasswordPanel');
+
+      say('Recovery link verified. Enter your new password.');
+
+      $('newPassword').focus();
+
+    } catch (error) {
+      clearRecoveryCredentials();
+      showPanel('loginPanel');
+      say('Unable to verify recovery link: ' + error.message);
+    }
+  }
+
+  $('forgotPasswordButton').addEventListener('click', () => {
+    clearRecoveryCredentials();
+
+    $('recoveryEmail').value = $('email').value.trim();
+
+    showPanel('recoveryRequestPanel');
+    say('');
+
+    $('recoveryEmail').focus();
+  });
+
+  $('cancelRecoveryButton').addEventListener('click', () => {
+    showPanel('loginPanel');
+    say('');
+  });
+
+  $('sendRecoveryButton').addEventListener('click', () =>
+    run(async () => {
+      const email = $('recoveryEmail').value.trim();
+
+      if (!email || !$('recoveryEmail').validity.valid) {
+        throw Error('Enter a valid email address.');
+      }
+
+      // Never send a workspace access token with a recovery request.
+      token = null;
+      user = null;
+
+      await request(
+        '/auth/v1/recover?redirect_to=' +
+        encodeURIComponent(RECOVERY_REDIRECT),
+        {
+          method: 'POST',
+          body: JSON.stringify({email})
+        }
+      );
+
+      say(
+        'If an account exists for this email, ' +
+        'a password-reset link will be sent. ' +
+        'Check your inbox and spam folder.'
+      );
+    })
+  );
+
+  $('cancelNewPasswordButton').addEventListener('click', () => {
+    clearRecoveryCredentials();
+    showPanel('loginPanel');
+    say('Password reset cancelled. Request a new link if needed.');
+  });
+
+  $('updatePasswordButton').addEventListener('click', () =>
+    run(async () => {
+      const password = $('newPassword').value;
+      const confirmation = $('confirmNewPassword').value;
+
+      if (!recoveryToken) {
+        throw Error(
+          'Recovery session is missing. Request a new reset link.'
+        );
+      }
+
+      if (password.length < 12) {
+        throw Error(
+          'Your new password must contain at least 12 characters.'
+        );
+      }
+
+      if (password !== confirmation) {
+        throw Error('Passwords do not match.');
+      }
+
+      await validateRecoveryToken(recoveryToken);
+
+      const oldRecoveryToken = recoveryToken;
+
+      const response = await fetch(BASE + '/auth/v1/user', {
+        method: 'PUT',
+        headers: {
+          'apikey': PUBLISHABLE_KEY,
+          'Authorization': 'Bearer ' + recoveryToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({password}),
+        cache: 'no-store'
+      });
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw Error(
+          (result?.msg ||
+           result?.message ||
+           result?.error_description ||
+           result?.error ||
+           'Password update failed') +
+          ' (HTTP ' + response.status + ')'
+        );
+      }
+
+      clearRecoveryCredentials();
+
+      token = null;
+      user = null;
+
+      // Best-effort sign-out of the recovery session.
+      try {
+        await fetch(BASE + '/auth/v1/logout', {
+          method: 'POST',
+          headers: {
+            'apikey': PUBLISHABLE_KEY,
+            'Authorization': 'Bearer ' + oldRecoveryToken
+          }
+        });
+      } catch (error) {
+        console.warn('Recovery sign-out unavailable.');
+      }
+
+      $('password').value = '';
+
+      showPanel('loginPanel');
+
+      say(
+        'Password updated successfully. ' +
+        'Please sign in using your new password.'
+      );
+    })
+  );
+
+  // --------------------------------------------------
+  // EXISTING CASE MANAGEMENT
+  // --------------------------------------------------
+
   async function loadCases() {
     const rows = await request(
       '/rest/v1/cases?select=id,title,status,owner_id,updated_at&order=updated_at.desc&limit=100'
     );
 
-    if (!Array.isArray(rows)) throw Error('Unexpected case response');
+    if (!Array.isArray(rows)) {
+      throw Error('Unexpected case response');
+    }
 
     const chosen = rows.filter(c =>
       (view === 'mine') === (c.owner_id === user.id)
@@ -429,7 +793,10 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
             .map(x => x.case_id)
         );
       } catch (error) {
-        console.warn('Collaborator roles unavailable:', error.message);
+        console.warn(
+          'Collaborator roles unavailable:',
+          error.message
+        );
       }
     }
 
@@ -439,33 +806,63 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       card.append(
         make('h3', c.title || 'Untitled case'),
         make('p', 'Status: ' + c.status),
-        make('p', view === 'mine'
-          ? 'Owned by you'
-          : 'Shared by another faculty account'),
-        make('small', 'Updated: ' +
+        make(
+          'p',
+          view === 'mine'
+            ? 'Owned by you'
+            : 'Shared by another faculty account'
+        ),
+        make(
+          'small',
+          'Updated: ' +
           (c.updated_at
             ? new Date(c.updated_at).toLocaleString()
-            : 'Not available'))
+            : 'Not available')
+        )
       );
 
-      const openButton = make('button', 'Open Draft (read-only)');
+      const openButton = make(
+        'button',
+        'Open Draft (read-only)'
+      );
+
       openButton.type = 'button';
+
       openButton.addEventListener('click', () =>
         run(() => openDraft(c))
       );
+
       card.append(openButton);
 
-      const editButton = make('button', 'Load in Case Builder');
+      const editButton = make(
+        'button',
+        'Load in Case Builder'
+      );
+
       editButton.type = 'button';
+
       editButton.addEventListener('click', () =>
         run(() => openEditor(c))
       );
+
       card.append(editButton);
 
-      if (c.owner_id === user.id || editorCaseIds.has(c.id)) {
-        const copyButton = make('button', 'Make a Copy');
+      if (
+        c.owner_id === user.id ||
+        editorCaseIds.has(c.id)
+      ) {
+        const copyButton = make(
+          'button',
+          'Make a Copy'
+        );
+
         copyButton.type = 'button';
-        copyButton.addEventListener('click', () => beginCopy(c));
+
+        copyButton.addEventListener(
+          'click',
+          () => beginCopy(c)
+        );
+
         card.append(copyButton);
       }
 
@@ -473,21 +870,34 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     }
 
     if (!chosen.length) {
-      cards.append(make('p',
-        view === 'mine'
-          ? 'No owned cases found.'
-          : 'No shared cases found.'
-      ));
+      cards.append(
+        make(
+          'p',
+          view === 'mine'
+            ? 'No owned cases found.'
+            : 'No shared cases found.'
+        )
+      );
     }
 
-    say('Showing ' + chosen.length + ' ' +
-      (view === 'mine' ? 'owned' : 'shared') + ' case(s).');
+    say(
+      'Showing ' +
+      chosen.length +
+      ' ' +
+      (view === 'mine' ? 'owned' : 'shared') +
+      ' case(s).'
+    );
   }
 
   function beginCopy(c) {
     copySourceCase = c;
-    $('copySource').textContent = 'Original: ' + c.title;
-    $('copyTitle').value = (c.title || 'Untitled case') + ' (Copy)';
+
+    $('copySource').textContent =
+      'Original: ' + c.title;
+
+    $('copyTitle').value =
+      (c.title || 'Untitled case') + ' (Copy)';
+
     $('copyPanel').classList.remove('hidden');
     $('copyPanel').scrollIntoView({block: 'start'});
     $('copyTitle').focus();
@@ -499,100 +909,130 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     $('copyTitle').value = '';
   }
 
-  $('cancelCopy').addEventListener('click', closeCopy);
+  $('cancelCopy').addEventListener(
+    'click',
+    closeCopy
+  );
 
-  $('confirmCopy').addEventListener('click', () => run(async () => {
-    if (!token || !user || !copySourceCase) {
-      throw Error('Sign in and select a case to copy.');
-    }
-
-    const source = copySourceCase;
-    const title = $('copyTitle').value.trim();
-
-    if (!title) throw Error('Enter a title for the copy.');
-
-    const versions = await request(
-      '/rest/v1/case_versions?select=case_data&case_id=eq.' +
-      encodeURIComponent(source.id) +
-      '&status=eq.draft&order=version_number.desc&limit=1'
-    );
-
-    if (!Array.isArray(versions) ||
-        !versions.length ||
-        !versions[0].case_data) {
-      throw Error('Source draft is not accessible.');
-    }
-
-    const result = await request(
-      '/rest/v1/rpc/duplicate_case_draft',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          p_source_case_id: source.id,
-          p_new_title: title
-        })
+  $('confirmCopy').addEventListener(
+    'click',
+    () => run(async () => {
+      if (!token || !user || !copySourceCase) {
+        throw Error(
+          'Sign in and select a case to copy.'
+        );
       }
-    );
 
-    if (!Array.isArray(result) ||
-        result.length !== 1 ||
-        !result[0].new_case_id ||
-        !result[0].new_draft_version_id) {
-      throw Error(
-        'Unexpected duplicate response. Check My Cases before retrying.'
+      const source = copySourceCase;
+      const title = $('copyTitle').value.trim();
+
+      if (!title) {
+        throw Error('Enter a title for the copy.');
+      }
+
+      const versions = await request(
+        '/rest/v1/case_versions?select=case_data&case_id=eq.' +
+        encodeURIComponent(source.id) +
+        '&status=eq.draft&order=version_number.desc&limit=1'
       );
-    }
 
-    const created = result[0];
-    closeCopy();
+      if (
+        !Array.isArray(versions) ||
+        !versions.length ||
+        !versions[0].case_data
+      ) {
+        throw Error(
+          'Source draft is not accessible.'
+        );
+      }
 
-    let warning = '';
-
-    try {
-      const caseData = {
-        ...versions[0].case_data,
-        id: created.new_case_id,
-        displayTitle: title
-      };
-
-      const revision = await request(
-        '/rest/v1/rpc/save_case_draft',
+      const result = await request(
+        '/rest/v1/rpc/duplicate_case_draft',
         {
           method: 'POST',
           body: JSON.stringify({
-            p_version_id: created.new_draft_version_id,
-            p_case_data: caseData,
-            p_expected_revision: 0
+            p_source_case_id: source.id,
+            p_new_title: title
           })
         }
       );
 
-      if (!Number.isInteger(revision) || revision < 1) {
-        throw Error('Unexpected revision response');
+      if (
+        !Array.isArray(result) ||
+        result.length !== 1 ||
+        !result[0].new_case_id ||
+        !result[0].new_draft_version_id
+      ) {
+        throw Error(
+          'Unexpected duplicate response. ' +
+          'Check My Cases before retrying.'
+        );
       }
-    } catch (error) {
-      warning =
-        ' The copy was created, but its internal title could not be updated: ' +
-        error.message;
-    }
 
-    view = 'mine';
+      const created = result[0];
 
-    document.querySelectorAll('[data-view]').forEach(b =>
-      b.setAttribute('aria-pressed',
-        String(b.dataset.view === 'mine'))
-    );
+      closeCopy();
 
-    try {
-      await loadCases();
-      say('Copy created: ' + title + '.' + warning);
-    } catch (error) {
-      say(
-        'Copy created (ID ' + created.new_case_id +
-        '), but refresh failed: ' + error.message + warning
+      let warning = '';
+
+      try {
+        const caseData = {
+          ...versions[0].case_data,
+          id: created.new_case_id,
+          displayTitle: title
+        };
+
+        const revision = await request(
+          '/rest/v1/rpc/save_case_draft',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              p_version_id: created.new_draft_version_id,
+              p_case_data: caseData,
+              p_expected_revision: 0
+            })
+          }
+        );
+
+        if (
+          !Number.isInteger(revision) ||
+          revision < 1
+        ) {
+          throw Error(
+            'Unexpected revision response'
+          );
+        }
+
+      } catch (error) {
+        warning =
+          ' The copy was created, but its internal title ' +
+          'could not be updated: ' + error.message;
+      }
+
+      view = 'mine';
+
+      document.querySelectorAll('[data-view]').forEach(
+        b => b.setAttribute(
+          'aria-pressed',
+          String(b.dataset.view === 'mine')
+        )
       );
-    }
-  }));
+
+      try {
+        await loadCases();
+
+        say('Copy created: ' + title + '.' + warning);
+      } catch (error) {
+        say(
+          'Copy created (ID ' +
+          created.new_case_id +
+          '), but refresh failed: ' +
+          error.message +
+          warning
+        );
+      }
+    })
+  );
 
   async function openDraft(c) {
     const versions = await request(
@@ -601,14 +1041,23 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       '&status=eq.draft&order=version_number.desc&limit=1'
     );
 
-    if (!Array.isArray(versions) || !versions.length) {
-      throw Error('No accessible draft version found for this case.');
+    if (
+      !Array.isArray(versions) ||
+      !versions.length
+    ) {
+      throw Error(
+        'No accessible draft version found for this case.'
+      );
     }
 
     const v = versions[0];
     const d = v.case_data;
 
-    if (!d || typeof d !== 'object' || Array.isArray(d)) {
+    if (
+      !d ||
+      typeof d !== 'object' ||
+      Array.isArray(d)
+    ) {
       throw Error('Unexpected draft JSON.');
     }
 
@@ -622,28 +1071,45 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       ['Patient', d.name || 'Not entered'],
       ['Chief complaint', d.chiefComplaint || 'Not entered'],
       ['Setting', d.setting || 'Not entered'],
-      ['Clinical topics',
-        Array.isArray(d.tags) ? d.tags.join(', ') : 'Not entered'],
-      ['Clinical data fields', String(Object.keys(d).length)]
+      [
+        'Clinical topics',
+        Array.isArray(d.tags)
+          ? d.tags.join(', ')
+          : 'Not entered'
+      ],
+      [
+        'Clinical data fields',
+        String(Object.keys(d).length)
+      ]
     ];
 
     for (const [label, value] of fields) {
       const p = make('p');
       const strong = make('strong', label + ': ');
-      p.append(strong, document.createTextNode(value));
+
+      p.append(
+        strong,
+        document.createTextNode(value)
+      );
+
       details.append(p);
     }
 
     $('draftPreview').classList.remove('hidden');
     $('draftPreview').scrollIntoView({block: 'start'});
 
-    say('Draft loaded read-only. No changes were made.');
+    say(
+      'Draft loaded read-only. No changes were made.'
+    );
   }
 
-  $('closePreview').addEventListener('click', () => {
-    $('draftPreview').classList.add('hidden');
-    $('listTitle').scrollIntoView({block: 'start'});
-  });
+  $('closePreview').addEventListener(
+    'click',
+    () => {
+      $('draftPreview').classList.add('hidden');
+      $('listTitle').scrollIntoView({block: 'start'});
+    }
+  );
 
   async function openEditor(c) {
     const versions = await request(
@@ -652,13 +1118,20 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       '&status=eq.draft&order=version_number.desc&limit=1'
     );
 
-    if (!Array.isArray(versions) || !versions.length) {
+    if (
+      !Array.isArray(versions) ||
+      !versions.length
+    ) {
       throw Error('No accessible draft found.');
     }
 
     const data = versions[0].case_data;
 
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data)
+    ) {
       throw Error('Invalid case JSON.');
     }
 
@@ -680,387 +1153,567 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     };
 
     const onReady = event => {
-      if (event.source !== frame.contentWindow ||
-          (location.protocol !== 'file:' &&
-           event.origin !== location.origin)) {
+      if (
+        event.source !== frame.contentWindow ||
+        (
+          location.protocol !== 'file:' &&
+          event.origin !== location.origin
+        )
+      ) {
         return;
       }
 
-      if (event.data?.type === 'emersion-editor-ready') {
-        frame.contentWindow.postMessage(payload, '*');
+      if (
+        event.data?.type ===
+        'emersion-editor-ready'
+      ) {
+        frame.contentWindow.postMessage(
+          payload,
+          location.origin
+        );
       }
 
-      if (event.data?.type === 'emersion-draft-loaded') {
-        say('Draft populated in Case Builder (not saved).');
-        window.removeEventListener('message', onReady);
+      if (
+        event.data?.type ===
+        'emersion-draft-loaded'
+      ) {
+        say(
+          'Draft populated in Case Builder (not saved).'
+        );
+
+        window.removeEventListener(
+          'message',
+          onReady
+        );
       }
     };
 
-    window.addEventListener('message', onReady);
+    window.addEventListener(
+      'message',
+      onReady
+    );
 
     frame.onload = () => {
-      if (frame.contentWindow &&
-          frame.contentDocument?.readyState === 'complete') {
-        frame.contentWindow.postMessage(payload, '*');
+      if (
+        frame.contentWindow &&
+        frame.contentDocument?.readyState === 'complete'
+      ) {
+        frame.contentWindow.postMessage(
+          payload,
+          location.origin
+        );
       }
     };
 
     frame.src = 'faculty-editor-save-draft.html';
 
     $('editorPanel').scrollIntoView({block: 'start'});
-    say('Case Builder opened. Changes are not saved yet.');
+
+    say(
+      'Case Builder opened. Changes are not saved yet.'
+    );
   }
 
-  window.addEventListener('message', async event => {
-    const frame = $('caseEditorFrame');
+  window.addEventListener(
+    'message',
+    async event => {
+      const frame = $('caseEditorFrame');
 
-    if (event.source !== frame.contentWindow ||
+      if (
+        event.source !== frame.contentWindow ||
         event.origin !== location.origin ||
-        event.data?.type !== 'emersion-save-draft') {
-      return;
-    }
-
-    const respond = (ok, revision, error) =>
-      frame.contentWindow?.postMessage(
-        {
-          type: 'emersion-save-result',
-          ok,
-          revision,
-          error
-        },
-        location.origin
-      );
-
-    if (saveBusy) {
-      respond(false, null, 'A save is already in progress.');
-      return;
-    }
-
-    if (!token || !user || !activeDraft) {
-      respond(false, null, 'Sign in and open a draft first.');
-      return;
-    }
-
-    const data = event.data.caseData;
-
-    if (!data ||
-        typeof data !== 'object' ||
-        Array.isArray(data)) {
-      respond(false, null, 'Invalid case JSON.');
-      return;
-    }
-
-    saveBusy = true;
-
-    try {
-      const revision = await request(
-        '/rest/v1/rpc/save_case_draft',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            p_version_id: activeDraft.versionId,
-            p_case_data: data,
-            p_expected_revision: activeDraft.revision
-          })
-        }
-      );
-
-      if (!Number.isInteger(revision) ||
-          revision <= activeDraft.revision) {
-        throw Error(
-          'Unexpected revision response. Refresh before retrying.'
-        );
+        event.data?.type !== 'emersion-save-draft'
+      ) {
+        return;
       }
 
-      activeDraft.revision = revision;
-      respond(true, revision);
+      const respond = (ok, revision, error) =>
+        frame.contentWindow?.postMessage(
+          {
+            type: 'emersion-save-result',
+            ok,
+            revision,
+            error
+          },
+          location.origin
+        );
 
-      say('Draft saved successfully. Revision ' + revision + '.');
-    } catch (error) {
-      respond(false, null, error.message);
+      if (saveBusy) {
+        respond(
+          false,
+          null,
+          'A save is already in progress.'
+        );
+        return;
+      }
 
-      say(
-        'Save failed: ' + error.message +
-        ' If this is a revision conflict, return to cases and reopen the draft.'
-      );
-    } finally {
-      saveBusy = false;
+      if (!token || !user || !activeDraft) {
+        respond(
+          false,
+          null,
+          'Sign in and open a draft first.'
+        );
+        return;
+      }
+
+      const data = event.data.caseData;
+
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        Array.isArray(data)
+      ) {
+        respond(
+          false,
+          null,
+          'Invalid case JSON.'
+        );
+        return;
+      }
+
+      saveBusy = true;
+
+      try {
+        const revision = await request(
+          '/rest/v1/rpc/save_case_draft',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              p_version_id: activeDraft.versionId,
+              p_case_data: data,
+              p_expected_revision: activeDraft.revision
+            })
+          }
+        );
+
+        if (
+          !Number.isInteger(revision) ||
+          revision <= activeDraft.revision
+        ) {
+          throw Error(
+            'Unexpected revision response. ' +
+            'Refresh before retrying.'
+          );
+        }
+
+        activeDraft.revision = revision;
+
+        respond(true, revision);
+
+        say(
+          'Draft saved successfully. Revision ' +
+          revision + '.'
+        );
+
+      } catch (error) {
+        respond(false, null, error.message);
+
+        say(
+          'Save failed: ' +
+          error.message +
+          ' If this is a revision conflict, ' +
+          'return to cases and reopen the draft.'
+        );
+
+      } finally {
+        saveBusy = false;
+      }
     }
-  });
+  );
 
-  $('closeEditor').addEventListener('click', () => {
-    activeDraft = null;
-    $('caseEditorFrame').src = 'about:blank';
-    $('editorPanel').classList.add('hidden');
-  });
+  $('closeEditor').addEventListener(
+    'click',
+    () => {
+      activeDraft = null;
+      $('caseEditorFrame').src = 'about:blank';
+      $('editorPanel').classList.add('hidden');
+    }
+  );
 
   async function run(fn) {
     if (busy) return;
 
     busy = true;
 
-    for (const b of document.querySelectorAll('button')) {
+    for (
+      const b of document.querySelectorAll('button')
+    ) {
       b.disabled = true;
     }
 
     try {
       await fn();
+
     } catch (err) {
       say('Error: ' + err.message);
+
     } finally {
       busy = false;
 
-      for (const b of document.querySelectorAll('button')) {
+      for (
+        const b of document.querySelectorAll('button')
+      ) {
         b.disabled = false;
       }
     }
   }
 
-  // Faculty registration
-  $('showRegistration').addEventListener('click', () => {
-    $('loginPanel').classList.add('hidden');
-    $('registrationPanel').classList.remove('hidden');
-    $('registrationNotice').textContent = '';
-    say('');
-    $('registerName').focus();
-  });
+  // --------------------------------------------------
+  // FACULTY REGISTRATION
+  // --------------------------------------------------
 
-  $('cancelRegistration').addEventListener('click', () => {
-    $('registrationPanel').classList.add('hidden');
-    $('loginPanel').classList.remove('hidden');
-    $('registerPassword').value = '';
-    $('registerPasswordConfirm').value = '';
-    say('');
-  });
+  $('showRegistration').addEventListener(
+    'click',
+    () => {
+      showPanel('registrationPanel');
 
-  $('registerButton').addEventListener('click', () => run(async () => {
-    const name = $('registerName').value.trim();
-    const email = $('registerEmail').value.trim();
-    const password = $('registerPassword').value;
-    const confirmation = $('registerPasswordConfirm').value;
+      $('registrationNotice').textContent = '';
 
-    if (!name || !email || !password || !confirmation) {
-      throw Error('Please complete all registration fields.');
+      say('');
+
+      $('registerName').focus();
     }
+  );
 
-    if (!$('registerEmail').validity.valid) {
-      throw Error('Please enter a valid email address.');
+  $('cancelRegistration').addEventListener(
+    'click',
+    () => {
+      showPanel('loginPanel');
+
+      $('registerPassword').value = '';
+      $('registerPasswordConfirm').value = '';
+
+      say('');
     }
+  );
 
-    if (password.length < 12) {
-      throw Error('Password must contain at least 12 characters.');
-    }
+  $('registerButton').addEventListener(
+    'click',
+    () => run(async () => {
+      const name = $('registerName').value.trim();
+      const email = $('registerEmail').value.trim();
+      const password = $('registerPassword').value;
+      const confirmation =
+        $('registerPasswordConfirm').value;
 
-    if (password !== confirmation) {
-      throw Error('Passwords do not match.');
-    }
-
-    const data = await request('/auth/v1/signup', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        password,
-        data: {
-          display_name: name
-        }
-      })
-    });
-
-    if (!data || !data.user) {
-      throw Error('Registration response was incomplete.');
-    }
-
-    // Registration must never establish an approved workspace session.
-    token = null;
-    user = null;
-
-    $('registerPassword').value = '';
-    $('registerPasswordConfirm').value = '';
-
-    $('registrationNotice').textContent =
-      'Registration request received. ' +
-      'Check your email for verification if required. ' +
-      'Administrator approval is required before accessing Faculty Workspace.';
-
-    say('Registration request submitted.');
-  }));
-
-  // Faculty login with approval check
-  $('loginButton').addEventListener('click', () => run(async () => {
-    const email = $('email').value.trim();
-    const password = $('password').value;
-
-    if (!email || !password) {
-      throw Error('Enter your faculty account email and password.');
-    }
-
-    token = null;
-    user = null;
-
-    const data = await request(
-      '/auth/v1/token?grant_type=password',
-      {
-        method: 'POST',
-        body: JSON.stringify({email, password})
+      if (
+        !name ||
+        !email ||
+        !password ||
+        !confirmation
+      ) {
+        throw Error(
+          'Please complete all registration fields.'
+        );
       }
-    );
 
-    if (!data.access_token || !data.user?.id) {
-      throw Error('Authentication response incomplete.');
-    }
+      if (
+        !$('registerEmail').validity.valid
+      ) {
+        throw Error(
+          'Please enter a valid email address.'
+        );
+      }
 
-    token = data.access_token;
-    user = data.user;
+      if (password.length < 12) {
+        throw Error(
+          'Password must contain at least 12 characters.'
+        );
+      }
 
-    $('password').value = '';
+      if (password !== confirmation) {
+        throw Error('Passwords do not match.');
+      }
 
-    let approved;
-
-    try {
-      approved = await request(
-        '/rest/v1/rpc/is_approved_faculty',
+      const data = await request(
+        '/auth/v1/signup',
         {
           method: 'POST',
-          body: '{}'
+          body: JSON.stringify({
+            email,
+            password,
+            data: {
+              display_name: name
+            }
+          })
         }
       );
-    } catch (error) {
-      token = null;
-      user = null;
-      throw Error(
-        'Unable to verify faculty approval. ' + error.message
-      );
-    }
 
-    if (approved !== true) {
+      if (!data || !data.user) {
+        throw Error(
+          'Registration response was incomplete.'
+        );
+      }
+
       token = null;
       user = null;
+
+      $('registerPassword').value = '';
+      $('registerPasswordConfirm').value = '';
+
+      $('registrationNotice').textContent =
+        'Registration request received. ' +
+        'Check your email for verification if required. ' +
+        'Administrator approval is required before accessing Faculty Workspace.';
+
+      say('Registration request submitted.');
+    })
+  );
+
+  // --------------------------------------------------
+  // FACULTY LOGIN
+  // --------------------------------------------------
+
+  $('loginButton').addEventListener(
+    'click',
+    () => run(async () => {
+      const email = $('email').value.trim();
+      const password = $('password').value;
+
+      if (!email || !password) {
+        throw Error(
+          'Enter your faculty account email and password.'
+        );
+      }
+
+      token = null;
+      user = null;
+
+      const data = await request(
+        '/auth/v1/token?grant_type=password',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email,
+            password
+          })
+        }
+      );
+
+      if (
+        !data.access_token ||
+        !data.user?.id
+      ) {
+        throw Error(
+          'Authentication response incomplete.'
+        );
+      }
+
+      token = data.access_token;
+      user = data.user;
+
+      $('password').value = '';
+
+      let approved;
+
+      try {
+        approved = await request(
+          '/rest/v1/rpc/is_approved_faculty',
+          {
+            method: 'POST',
+            body: '{}'
+          }
+        );
+
+      } catch (error) {
+        token = null;
+        user = null;
+
+        throw Error(
+          'Unable to verify faculty approval. ' +
+          error.message
+        );
+      }
+
+      if (approved !== true) {
+        token = null;
+        user = null;
+
+        show(false);
+
+        say(
+          'Your account is awaiting administrator approval. ' +
+          'Please contact the EMeRsion administrator.'
+        );
+
+        return;
+      }
+
+      $('identity').textContent =
+        user.email || user.id;
+
+      show(true);
+
+      await loadCases();
+    })
+  );
+
+  // --------------------------------------------------
+  // SIGN OUT
+  // --------------------------------------------------
+
+  $('logoutButton').addEventListener(
+    'click',
+    () => run(async () => {
+      const oldToken = token;
+      const k = PUBLISHABLE_KEY;
+
+      token = null;
+      user = null;
+
+      $('cards').replaceChildren();
+      $('draftPreview').classList.add('hidden');
+
+      activeDraft = null;
+
+      $('caseEditorFrame').src = 'about:blank';
+      $('editorPanel').classList.add('hidden');
+      $('createPanel').classList.add('hidden');
+
+      closeCopy();
+
+      $('newCaseTitle').value = '';
+
       show(false);
 
-      say(
-        'Your account is awaiting administrator approval. ' +
-        'Please contact the EMeRsion administrator.'
-      );
+      say('Signed out.');
 
-      return;
-    }
-
-    $('identity').textContent = user.email || user.id;
-    show(true);
-
-    await loadCases();
-  }));
-
-  // Sign out
-  $('logoutButton').addEventListener('click', () => run(async () => {
-    const oldToken = token;
-    const k = PUBLISHABLE_KEY;
-
-    token = null;
-    user = null;
-
-    $('cards').replaceChildren();
-    $('draftPreview').classList.add('hidden');
-
-    activeDraft = null;
-    $('caseEditorFrame').src = 'about:blank';
-    $('editorPanel').classList.add('hidden');
-
-    $('createPanel').classList.add('hidden');
-    closeCopy();
-
-    $('newCaseTitle').value = '';
-
-    show(false);
-    say('Signed out.');
-
-    if (oldToken) {
-      try {
-        await fetch(BASE + '/auth/v1/logout', {
-          method: 'POST',
-          headers: {
-            apikey: k,
-            Authorization: 'Bearer ' + oldToken
-          }
-        });
-      } catch {}
-    }
-  }));
-
-  // Create draft
-  $('createButton').addEventListener('click', () => {
-    $('createPanel').classList.remove('hidden');
-    $('newCaseTitle').focus();
-  });
-
-  $('cancelCreate').addEventListener('click', () => {
-    $('createPanel').classList.add('hidden');
-    $('newCaseTitle').value = '';
-  });
-
-  $('confirmCreate').addEventListener('click', () => run(async () => {
-    if (!token || !user) throw Error('Sign in first.');
-
-    const title = $('newCaseTitle').value.trim();
-
-    if (!title) throw Error('A case title is required.');
-
-    const result = await request(
-      '/rest/v1/rpc/create_case_draft',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          p_title: title,
-          p_case_data: {}
-        })
+      if (oldToken) {
+        try {
+          await fetch(
+            BASE + '/auth/v1/logout',
+            {
+              method: 'POST',
+              headers: {
+                apikey: k,
+                Authorization: 'Bearer ' + oldToken
+              }
+            }
+          );
+        } catch {}
       }
-    );
+    })
+  );
 
-    if (!Array.isArray(result) ||
+  // --------------------------------------------------
+  // CREATE DRAFT
+  // --------------------------------------------------
+
+  $('createButton').addEventListener(
+    'click',
+    () => {
+      $('createPanel').classList.remove('hidden');
+      $('newCaseTitle').focus();
+    }
+  );
+
+  $('cancelCreate').addEventListener(
+    'click',
+    () => {
+      $('createPanel').classList.add('hidden');
+      $('newCaseTitle').value = '';
+    }
+  );
+
+  $('confirmCreate').addEventListener(
+    'click',
+    () => run(async () => {
+      if (!token || !user) {
+        throw Error('Sign in first.');
+      }
+
+      const title =
+        $('newCaseTitle').value.trim();
+
+      if (!title) {
+        throw Error('A case title is required.');
+      }
+
+      const result = await request(
+        '/rest/v1/rpc/create_case_draft',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            p_title: title,
+            p_case_data: {}
+          })
+        }
+      );
+
+      if (
+        !Array.isArray(result) ||
         result.length !== 1 ||
-        !result[0].new_case_id) {
-      throw Error(
-        'Unexpected response. Check My Cases before retrying.'
+        !result[0].new_case_id
+      ) {
+        throw Error(
+          'Unexpected response. Check My Cases before retrying.'
+        );
+      }
+
+      $('createPanel').classList.add('hidden');
+      $('newCaseTitle').value = '';
+
+      view = 'mine';
+
+      document.querySelectorAll('[data-view]').forEach(
+        b => b.setAttribute(
+          'aria-pressed',
+          String(b.dataset.view === 'mine')
+        )
       );
-    }
 
-    $('createPanel').classList.add('hidden');
-    $('newCaseTitle').value = '';
-    view = 'mine';
+      try {
+        await loadCases();
 
-    document.querySelectorAll('[data-view]').forEach(b =>
-      b.setAttribute('aria-pressed',
-        String(b.dataset.view === 'mine'))
-    );
+        say('Draft created: ' + title);
 
-    try {
-      await loadCases();
-      say('Draft created: ' + title);
-    } catch (e) {
-      say(
-        'Draft created (ID: ' + result[0].new_case_id +
-        '), but list refresh failed: ' + e.message
-      );
-    }
-  }));
-
-  $('refreshButton').addEventListener('click', () =>
-    run(loadCases)
+      } catch (e) {
+        say(
+          'Draft created (ID: ' +
+          result[0].new_case_id +
+          '), but list refresh failed: ' +
+          e.message
+        );
+      }
+    })
   );
 
-  document.querySelectorAll('[data-view]').forEach(button =>
-    button.addEventListener('click', () => run(async () => {
-      view = button.dataset.view;
-
-      document.querySelectorAll('[data-view]').forEach(b =>
-        b.setAttribute('aria-pressed', String(b === button))
-      );
-
-      await loadCases();
-    }))
+  $('refreshButton').addEventListener(
+    'click',
+    () => run(loadCases)
   );
+
+  document.querySelectorAll('[data-view]').forEach(
+    button => button.addEventListener(
+      'click',
+      () => run(async () => {
+        view = button.dataset.view;
+
+        document.querySelectorAll('[data-view]').forEach(
+          b => b.setAttribute(
+            'aria-pressed',
+            String(b === button)
+          )
+        );
+
+        await loadCases();
+      })
+    )
+  );
+
+  // --------------------------------------------------
+  // INITIALIZATION
+  // --------------------------------------------------
 
   show(false);
+
+  // Process recovery links after the interface is initialized.
+  handleRecoveryRedirect().catch(error => {
+    clearRecoveryCredentials();
+    showPanel('loginPanel');
+    say('Recovery initialization failed: ' + error.message);
+  });
+
 })();
 </script>
 
