@@ -26,6 +26,7 @@ header {
 }
 h1 { margin: 0; font-size: 1.7rem; }
 h2 { font-size: 1.2rem; }
+h3 { font-size: 1rem; }
 p { line-height: 1.5; color: #cbd5e1; }
 .muted { color: #94a3b8; font-size: .9rem; }
 .badge {
@@ -114,8 +115,6 @@ small { color: #94a3b8; }
   color: #a7f3d0;
   margin-top: 18px;
 }
-ul { padding-left: 20px; }
-li { margin: 7px 0; }
 .brand-kicker {
   font-size: .78rem;
   letter-spacing: .12em;
@@ -155,6 +154,49 @@ li { margin: 7px 0; }
   color: #a7f3d0;
   line-height: 1.5;
 }
+.collaborator-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #334155;
+}
+.collaborator-info {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.collaborator-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.collaborator-controls select {
+  width: auto;
+  min-width: 125px;
+}
+.role-label {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  color: #a7f3d0;
+  font-size: .85rem;
+}
+#sharePanel {
+  margin: 20px 0;
+  border-color: #059669;
+}
+#shareStatus {
+  min-height: 24px;
+  color: #a7f3d0;
+  overflow-wrap: anywhere;
+}
+#collaboratorList {
+  margin-top: 15px;
+}
 footer {
   border-top: 1px solid #1e293b;
   margin: 34px auto 0;
@@ -190,7 +232,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 <div class="notice">
   <strong>Development environment only.</strong>
   Faculty authentication and case listings are connected to Supabase.
-  Draft editing and saving are in development testing.
+  Draft editing, saving, and collaboration are in development testing.
   Publishing and playlists are not connected.
   Use fictional cases only.
 </div>
@@ -249,7 +291,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   <p id="registrationNotice" role="status" aria-live="polite"></p>
 </section>
 
-<!-- PASSWORD RECOVERY REQUEST -->
+<!-- PASSWORD RECOVERY -->
 
 <section class="card auth-card hidden" id="recoveryRequestPanel">
   <h2>Reset Your Password</h2>
@@ -272,8 +314,6 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   </div>
 </section>
 
-<!-- NEW PASSWORD -->
-
 <section class="card auth-card hidden" id="newPasswordPanel">
   <h2>Set a New Password</h2>
 
@@ -294,9 +334,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     <button id="updatePasswordButton" class="primary" type="button">
       Update Password
     </button>
-    <button id="cancelNewPasswordButton" type="button">
-      Cancel
-    </button>
+    <button id="cancelNewPasswordButton" type="button">Cancel</button>
   </div>
 </section>
 
@@ -324,19 +362,22 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     <button type="button" id="refreshButton">Refresh cases</button>
   </div>
 
+  <!-- CREATE DRAFT -->
+
   <section class="card hidden" id="createPanel">
     <h2>Create a draft</h2>
-    <p class="muted">
-      Creates an empty unpublished draft.
-      Editing and AI generation are not connected yet.
-    </p>
+    <p class="muted">Creates an empty unpublished draft.</p>
+
     <label for="newCaseTitle">Case title</label>
     <input id="newCaseTitle" maxlength="200">
+
     <div class="actions">
       <button type="button" id="confirmCreate" class="primary">Create draft</button>
       <button type="button" id="cancelCreate">Cancel</button>
     </div>
   </section>
+
+  <!-- MAKE A COPY -->
 
   <section id="copyPanel" class="card hidden" aria-labelledby="copyHeading">
     <h2 id="copyHeading">Make a copy</h2>
@@ -344,36 +385,92 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       Creates an independent, unpublished draft in My Cases.
       The original is not changed.
     </p>
+
     <p id="copySource" class="muted"></p>
+
     <label for="copyTitle">New case title</label>
     <input id="copyTitle" maxlength="200">
+
     <div class="actions">
       <button type="button" id="confirmCopy" class="primary">Create copy</button>
       <button type="button" id="cancelCopy">Cancel</button>
     </div>
   </section>
 
+  <!-- SHARE / MANAGE ACCESS -->
+
+  <section id="sharePanel" class="card hidden" aria-labelledby="shareHeading">
+
+    <div class="actions" style="justify-content:space-between;align-items:center">
+      <h2 id="shareHeading">Share / Manage Access</h2>
+      <button type="button" id="closeShareButton">Close</button>
+    </div>
+
+    <p id="shareCaseTitle" class="muted"></p>
+
+    <p class="muted">
+      Share this case with another approved EMeRsion faculty member.
+      Only the case owner can manage access.
+    </p>
+
+    <label for="shareEmail">Faculty email address</label>
+    <input id="shareEmail" type="email" autocomplete="off"
+           placeholder="colleague@university.edu">
+
+    <label for="shareRole">Permission level</label>
+    <select id="shareRole">
+      <option value="editor">Editor - Can edit, save, and copy</option>
+      <option value="reviewer">Reviewer - Read-only</option>
+      <option value="viewer">Viewer - Read-only</option>
+    </select>
+
+    <div class="actions">
+      <button type="button" id="confirmShareButton" class="primary">
+        Share Case
+      </button>
+      <button type="button" id="refreshCollaboratorsButton">
+        Refresh Access List
+      </button>
+    </div>
+
+    <p id="shareStatus" role="status" aria-live="polite"></p>
+
+    <h3>People With Access</h3>
+
+    <div id="collaboratorList"></div>
+
+    <p class="muted">
+      Changing a collaborator's role updates their existing permissions.
+      Removing a collaborator revokes access to the shared case.
+    </p>
+
+  </section>
+
+  <!-- DRAFT PREVIEW -->
+
   <section id="draftPreview" class="card hidden" aria-live="polite">
     <div class="actions" style="justify-content:space-between;align-items:center">
       <h2 style="margin:0">Draft preview</h2>
-      <button type="button" id="closePreview">Back to My Cases</button>
+      <button type="button" id="closePreview">Back to cases</button>
     </div>
-    <p class="muted">
-      Read-only inspection. The full Case Builder and Save Draft
-      are available through the development editor.
-    </p>
+
+    <p class="muted">Read-only inspection. No changes are made.</p>
     <div id="previewDetails"></div>
   </section>
+
+  <!-- CASE BUILDER -->
 
   <section id="editorPanel" class="card hidden">
     <div class="actions" style="justify-content:space-between">
       <h2>Case Builder (development)</h2>
       <button type="button" id="closeEditor">Back to cases</button>
     </div>
+
     <p class="muted">
       Save Draft writes the current case to Supabase.
       Publishing remains disabled.
     </p>
+
     <iframe
       id="caseEditorFrame"
       title="EMeRsion Case Builder"
@@ -397,8 +494,12 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
 <script>
 (() => {
+
   const BASE = 'https://cfyewxesbxvvixnwxzoc.supabase.co';
   const PUBLISHABLE_KEY = 'sb_publishable_RxzHBW53F3iyCzdTZXjEMA_dmjbricX';
+
+  const RECOVERY_REDIRECT =
+    'https://emersion-development.18kshapcott.workers.dev/faculty-workspace';
 
   const $ = id => document.getElementById(id);
 
@@ -406,15 +507,25 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   let user = null;
   let view = 'mine';
   let busy = false;
+
   let activeDraft = null;
   let saveBusy = false;
   let copySourceCase = null;
 
-  // Recovery credentials are separate from normal workspace authentication.
   let recoveryToken = null;
+
+  // Currently selected case for collaboration management.
+  let sharingCase = null;
+
+  // The current user's own collaboration permissions.
+  let myCollaborations = new Map();
 
   const say = text => {
     $('message').textContent = text;
+  };
+
+  const shareSay = text => {
+    $('shareStatus').textContent = text;
   };
 
   function showPanel(panelId) {
@@ -433,13 +544,9 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     showPanel(loggedIn ? 'signedInPanel' : 'loginPanel');
   };
 
-  function key() {
-    return PUBLISHABLE_KEY;
-  }
-
   async function request(path, opts = {}) {
     const headers = {
-      'apikey': key(),
+      'apikey': PUBLISHABLE_KEY,
       'Content-Type': 'application/json',
       ...(token ? {'Authorization': 'Bearer ' + token} : {}),
       ...(opts.headers || {})
@@ -469,17 +576,45 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   function make(tag, text, cls) {
     const e = document.createElement(tag);
+
     if (text !== undefined) e.textContent = text;
     if (cls) e.className = cls;
+
     return e;
   }
 
-  // --------------------------------------------------
-  // PASSWORD RECOVERY
-  // --------------------------------------------------
+  function rpc(name, parameters = {}) {
+    return request('/rest/v1/rpc/' + name, {
+      method: 'POST',
+      body: JSON.stringify(parameters)
+    });
+  }
 
-  const RECOVERY_REDIRECT =
-    'https://emersion-development.18kshapcott.workers.dev/faculty-workspace';
+  async function run(fn) {
+    if (busy) return;
+
+    busy = true;
+
+    for (const b of document.querySelectorAll('button')) {
+      b.disabled = true;
+    }
+
+    try {
+      await fn();
+    } catch (error) {
+      say('Error: ' + error.message);
+    } finally {
+      busy = false;
+
+      for (const b of document.querySelectorAll('button')) {
+        b.disabled = false;
+      }
+    }
+  }
+
+  // ==================================================
+  // PASSWORD RECOVERY
+  // ==================================================
 
   function clearRecoveryCredentials() {
     recoveryToken = null;
@@ -544,35 +679,32 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
     const query = new URLSearchParams(window.location.search);
 
-    const error = hash.get('error_description') ||
-                  query.get('error_description') ||
-                  hash.get('error') ||
-                  query.get('error');
+    const error =
+      hash.get('error_description') ||
+      query.get('error_description') ||
+      hash.get('error') ||
+      query.get('error');
 
     const accessToken = hash.get('access_token');
     const recoveryType = hash.get('type') || query.get('type');
 
-    const tokenHash = query.get('token_hash') ||
-                      hash.get('token_hash');
+    const tokenHash =
+      query.get('token_hash') ||
+      hash.get('token_hash');
 
     const authCode = query.get('code');
 
-    const hasRecoveryParameters =
-      !!error ||
-      !!accessToken ||
-      !!tokenHash ||
-      !!authCode;
-
-    if (!hasRecoveryParameters) {
+    if (!error && !accessToken && !tokenHash && !authCode) {
       return;
     }
 
-    // Remove sensitive URL credentials immediately.
     cleanRecoveryURL();
 
     clearRecoveryCredentials();
+
     token = null;
     user = null;
+
     showPanel('loginPanel');
 
     if (error) {
@@ -585,8 +717,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       if (accessToken && recoveryType === 'recovery') {
         candidateToken = accessToken;
+
       } else if (tokenHash && recoveryType === 'recovery') {
-        // Verify a token-hash recovery link with Supabase Auth.
         const result = await request('/auth/v1/verify', {
           method: 'POST',
           body: JSON.stringify({
@@ -596,17 +728,15 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         });
 
         candidateToken = result?.access_token;
+
       } else if (authCode) {
         throw Error(
-          'This recovery link uses an authorization-code flow ' +
-          'that this development page cannot complete. ' +
-          'Request a new recovery link using the configured ' +
-          'Supabase recovery email template.'
+          'This recovery link uses an unsupported authorization-code flow. ' +
+          'Request a new recovery link.'
         );
+
       } else {
-        throw Error(
-          'This link does not contain a valid password-recovery session.'
-        );
+        throw Error('Invalid password-recovery link.');
       }
 
       await validateRecoveryToken(candidateToken);
@@ -650,7 +780,6 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         throw Error('Enter a valid email address.');
       }
 
-      // Never send a workspace access token with a recovery request.
       token = null;
       user = null;
 
@@ -683,15 +812,11 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       const confirmation = $('confirmNewPassword').value;
 
       if (!recoveryToken) {
-        throw Error(
-          'Recovery session is missing. Request a new reset link.'
-        );
+        throw Error('Recovery session is missing.');
       }
 
       if (password.length < 12) {
-        throw Error(
-          'Your new password must contain at least 12 characters.'
-        );
+        throw Error('Password must contain at least 12 characters.');
       }
 
       if (password !== confirmation) {
@@ -731,7 +856,6 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       token = null;
       user = null;
 
-      // Best-effort sign-out of the recovery session.
       try {
         await fetch(BASE + '/auth/v1/logout', {
           method: 'POST',
@@ -740,9 +864,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
             'Authorization': 'Bearer ' + oldRecoveryToken
           }
         });
-      } catch (error) {
-        console.warn('Recovery sign-out unavailable.');
-      }
+      } catch {}
 
       $('password').value = '';
 
@@ -755,21 +877,65 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     })
   );
 
-  // --------------------------------------------------
-  // EXISTING CASE MANAGEMENT
-  // --------------------------------------------------
+  // ==================================================
+  // COLLABORATION LOOKUP
+  // ==================================================
+
+  async function loadMyCollaborations() {
+    const rows = await rpc('get_my_case_collaborations');
+
+    if (!Array.isArray(rows)) {
+      throw Error('Unexpected collaboration response.');
+    }
+
+    myCollaborations = new Map();
+
+    for (const row of rows) {
+      if (
+        row.case_id &&
+        ['editor', 'reviewer', 'viewer'].includes(row.collaboration_role)
+      ) {
+        myCollaborations.set(
+          row.case_id,
+          row.collaboration_role
+        );
+      }
+    }
+  }
+
+  function canEditCase(c) {
+    if (!user) return false;
+
+    if (c.owner_id === user.id) return true;
+
+    return myCollaborations.get(c.id) === 'editor';
+  }
+
+  // ==================================================
+  // CASE LISTING
+  // ==================================================
 
   async function loadCases() {
+    if (!token || !user) {
+      throw Error('Sign in first.');
+    }
+
+    // Refresh permissions before rendering case actions.
+    await loadMyCollaborations();
+
     const rows = await request(
       '/rest/v1/cases?select=id,title,status,owner_id,updated_at&order=updated_at.desc&limit=100'
     );
 
     if (!Array.isArray(rows)) {
-      throw Error('Unexpected case response');
+      throw Error('Unexpected case response.');
     }
 
     const chosen = rows.filter(c =>
-      (view === 'mine') === (c.owner_id === user.id)
+      view === 'mine'
+        ? c.owner_id === user.id
+        : c.owner_id !== user.id &&
+          myCollaborations.has(c.id)
     );
 
     const cards = $('cards');
@@ -778,40 +944,21 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     $('listTitle').textContent =
       view === 'mine' ? 'My Cases' : 'Shared With Me';
 
-    let editorCaseIds = new Set();
-
-    if (view === 'shared') {
-      try {
-        const collaborators = await request(
-          '/rest/v1/case_collaborators?select=case_id,role&user_id=eq.' +
-          encodeURIComponent(user.id)
-        );
-
-        editorCaseIds = new Set(
-          (Array.isArray(collaborators) ? collaborators : [])
-            .filter(x => x.role === 'editor')
-            .map(x => x.case_id)
-        );
-      } catch (error) {
-        console.warn(
-          'Collaborator roles unavailable:',
-          error.message
-        );
-      }
-    }
-
     for (const c of chosen) {
+      const owned = c.owner_id === user.id;
+      const role = owned
+        ? 'owner'
+        : myCollaborations.get(c.id);
+
       const card = make('article', undefined, 'card');
 
       card.append(
         make('h3', c.title || 'Untitled case'),
         make('p', 'Status: ' + c.status),
-        make(
-          'p',
-          view === 'mine'
-            ? 'Owned by you'
-            : 'Shared by another faculty account'
-        ),
+        make('p', owned
+          ? 'Owned by you'
+          : 'Shared by another faculty account'),
+        make('p', 'Your access: ' + role),
         make(
           'small',
           'Updated: ' +
@@ -820,6 +967,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
             : 'Not available')
         )
       );
+
+      const actions = make('div', undefined, 'actions');
 
       const openButton = make(
         'button',
@@ -832,25 +981,23 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         run(() => openDraft(c))
       );
 
-      card.append(openButton);
+      actions.append(openButton);
 
-      const editButton = make(
-        'button',
-        'Load in Case Builder'
-      );
+      // Only owners and editors can load the editable Case Builder.
+      if (canEditCase(c)) {
+        const editButton = make(
+          'button',
+          'Load in Case Builder'
+        );
 
-      editButton.type = 'button';
+        editButton.type = 'button';
 
-      editButton.addEventListener('click', () =>
-        run(() => openEditor(c))
-      );
+        editButton.addEventListener('click', () =>
+          run(() => openEditor(c))
+        );
 
-      card.append(editButton);
+        actions.append(editButton);
 
-      if (
-        c.owner_id === user.id ||
-        editorCaseIds.has(c.id)
-      ) {
         const copyButton = make(
           'button',
           'Make a Copy'
@@ -858,14 +1005,30 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
         copyButton.type = 'button';
 
-        copyButton.addEventListener(
-          'click',
-          () => beginCopy(c)
+        copyButton.addEventListener('click', () =>
+          beginCopy(c)
         );
 
-        card.append(copyButton);
+        actions.append(copyButton);
       }
 
+      // Only case owners can manage collaborators.
+      if (owned) {
+        const shareButton = make(
+          'button',
+          'Share / Manage Access'
+        );
+
+        shareButton.type = 'button';
+
+        shareButton.addEventListener('click', () =>
+          run(() => openSharePanel(c))
+        );
+
+        actions.append(shareButton);
+      }
+
+      card.append(actions);
       cards.append(card);
     }
 
@@ -881,13 +1044,272 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     }
 
     say(
-      'Showing ' +
-      chosen.length +
-      ' ' +
+      'Showing ' + chosen.length + ' ' +
       (view === 'mine' ? 'owned' : 'shared') +
       ' case(s).'
     );
   }
+
+  // ==================================================
+  // SHARE / MANAGE ACCESS
+  // ==================================================
+
+  async function openSharePanel(c) {
+    if (!user || c.owner_id !== user.id) {
+      throw Error('Only the case owner can manage access.');
+    }
+
+    sharingCase = c;
+
+    $('shareCaseTitle').textContent =
+      'Case: ' + (c.title || 'Untitled case');
+
+    $('shareEmail').value = '';
+    $('shareRole').value = 'editor';
+
+    $('sharePanel').classList.remove('hidden');
+
+    shareSay('');
+
+    await loadCollaborators();
+
+    $('sharePanel').scrollIntoView({block: 'start'});
+  }
+
+  function closeSharePanel() {
+    sharingCase = null;
+
+    $('sharePanel').classList.add('hidden');
+    $('shareEmail').value = '';
+
+    $('collaboratorList').replaceChildren();
+
+    shareSay('');
+  }
+
+  $('closeShareButton').addEventListener(
+    'click',
+    closeSharePanel
+  );
+
+  async function loadCollaborators() {
+    if (!sharingCase || !user) {
+      throw Error('Select a case first.');
+    }
+
+    if (sharingCase.owner_id !== user.id) {
+      throw Error('Only the case owner can view collaborators.');
+    }
+
+    const selectedCaseId = sharingCase.id;
+
+    const rows = await rpc('list_case_collaborators', {
+      p_case_id: selectedCaseId
+    });
+
+    if (!Array.isArray(rows)) {
+      throw Error('Unexpected collaborator list response.');
+    }
+
+    if (!sharingCase || sharingCase.id !== selectedCaseId) {
+      return;
+    }
+
+    const list = $('collaboratorList');
+    list.replaceChildren();
+
+    if (!rows.length) {
+      list.append(
+        make(
+          'p',
+          'No collaborators have been added to this case.',
+          'muted'
+        )
+      );
+
+      return;
+    }
+
+    for (const collaborator of rows) {
+      const row = make('div', undefined, 'collaborator-row');
+
+      const info = make('div', undefined, 'collaborator-info');
+
+      info.append(
+        make(
+          'strong',
+          collaborator.faculty_email || 'Unknown faculty'
+        ),
+        make(
+          'p',
+          'Added: ' +
+          (collaborator.added_at
+            ? new Date(collaborator.added_at).toLocaleString()
+            : 'Not available'),
+          'muted'
+        )
+      );
+
+      const controls = make(
+        'div',
+        undefined,
+        'collaborator-controls'
+      );
+
+      const roleSelect = make('select');
+
+      roleSelect.setAttribute(
+        'aria-label',
+        'Permission for ' +
+        (collaborator.faculty_email || 'collaborator')
+      );
+
+      for (const role of ['editor', 'reviewer', 'viewer']) {
+        const option = make(
+          'option',
+          role.charAt(0).toUpperCase() + role.slice(1)
+        );
+
+        option.value = role;
+        roleSelect.append(option);
+      }
+
+      roleSelect.value = collaborator.collaboration_role;
+
+      const saveRoleButton = make(
+        'button',
+        'Update Role'
+      );
+
+      saveRoleButton.type = 'button';
+
+      saveRoleButton.addEventListener('click', () =>
+        run(async () => {
+          if (!sharingCase ||
+              sharingCase.id !== selectedCaseId) {
+            throw Error('The selected case has changed.');
+          }
+
+          const newRole = roleSelect.value;
+
+          if (!['editor', 'reviewer', 'viewer'].includes(newRole)) {
+            throw Error('Invalid permission level.');
+          }
+
+          await rpc('share_case_with_faculty', {
+            p_case_id: selectedCaseId,
+            p_email: collaborator.faculty_email,
+            p_role: newRole
+          });
+
+          await loadCollaborators();
+
+          shareSay(
+            'Permissions updated for ' +
+            collaborator.faculty_email + '.'
+          );
+        })
+      );
+
+      const removeButton = make(
+        'button',
+        'Remove Access',
+        'danger'
+      );
+
+      removeButton.type = 'button';
+
+      removeButton.addEventListener('click', () => {
+        if (!sharingCase ||
+            sharingCase.id !== selectedCaseId) {
+          shareSay('The selected case has changed.');
+          return;
+        }
+
+        const confirmed = window.confirm(
+          'Remove access for ' +
+          collaborator.faculty_email +
+          '?\n\nThis faculty member will no longer have access to this case.'
+        );
+
+        if (!confirmed) return;
+
+        run(async () => {
+          await rpc('remove_case_collaborator', {
+            p_case_id: selectedCaseId,
+            p_user_id: collaborator.collaborator_id
+          });
+
+          await loadCollaborators();
+
+          shareSay(
+            'Access removed for ' +
+            collaborator.faculty_email + '.'
+          );
+        });
+      });
+
+      controls.append(
+        roleSelect,
+        saveRoleButton,
+        removeButton
+      );
+
+      row.append(info, controls);
+      list.append(row);
+    }
+  }
+
+  $('refreshCollaboratorsButton').addEventListener(
+    'click',
+    () => run(async () => {
+      await loadCollaborators();
+      shareSay('Collaborator list refreshed.');
+    })
+  );
+
+  $('confirmShareButton').addEventListener(
+    'click',
+    () => run(async () => {
+      if (!sharingCase || !user) {
+        throw Error('Select a case first.');
+      }
+
+      if (sharingCase.owner_id !== user.id) {
+        throw Error('Only the case owner can share this case.');
+      }
+
+      const email = $('shareEmail').value.trim();
+      const role = $('shareRole').value;
+
+      if (!email || !$('shareEmail').validity.valid) {
+        throw Error('Enter a valid faculty email address.');
+      }
+
+      if (!['editor', 'reviewer', 'viewer'].includes(role)) {
+        throw Error('Select a valid permission level.');
+      }
+
+      await rpc('share_case_with_faculty', {
+        p_case_id: sharingCase.id,
+        p_email: email,
+        p_role: role
+      });
+
+      $('shareEmail').value = '';
+
+      await loadCollaborators();
+
+      shareSay(
+        'Case shared successfully with ' + email +
+        ' as ' + role + '.'
+      );
+    })
+  );
+
+  // ==================================================
+  // MAKE A COPY
+  // ==================================================
 
   function beginCopy(c) {
     copySourceCase = c;
@@ -905,22 +1327,17 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   function closeCopy() {
     copySourceCase = null;
+
     $('copyPanel').classList.add('hidden');
     $('copyTitle').value = '';
   }
 
-  $('cancelCopy').addEventListener(
-    'click',
-    closeCopy
-  );
+  $('cancelCopy').addEventListener('click', closeCopy);
 
-  $('confirmCopy').addEventListener(
-    'click',
-    () => run(async () => {
+  $('confirmCopy').addEventListener('click', () =>
+    run(async () => {
       if (!token || !user || !copySourceCase) {
-        throw Error(
-          'Sign in and select a case to copy.'
-        );
+        throw Error('Sign in and select a case to copy.');
       }
 
       const source = copySourceCase;
@@ -928,6 +1345,13 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       if (!title) {
         throw Error('Enter a title for the copy.');
+      }
+
+      // Refresh permissions before allowing the operation.
+      await loadMyCollaborations();
+
+      if (!canEditCase(source)) {
+        throw Error('You do not have permission to copy this case.');
       }
 
       const versions = await request(
@@ -941,21 +1365,13 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         !versions.length ||
         !versions[0].case_data
       ) {
-        throw Error(
-          'Source draft is not accessible.'
-        );
+        throw Error('Source draft is not accessible.');
       }
 
-      const result = await request(
-        '/rest/v1/rpc/duplicate_case_draft',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            p_source_case_id: source.id,
-            p_new_title: title
-          })
-        }
-      );
+      const result = await rpc('duplicate_case_draft', {
+        p_source_case_id: source.id,
+        p_new_title: title
+      });
 
       if (
         !Array.isArray(result) ||
@@ -964,8 +1380,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         !result[0].new_draft_version_id
       ) {
         throw Error(
-          'Unexpected duplicate response. ' +
-          'Check My Cases before retrying.'
+          'Unexpected duplicate response. Check My Cases before retrying.'
         );
       }
 
@@ -982,25 +1397,14 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
           displayTitle: title
         };
 
-        const revision = await request(
-          '/rest/v1/rpc/save_case_draft',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              p_version_id: created.new_draft_version_id,
-              p_case_data: caseData,
-              p_expected_revision: 0
-            })
-          }
-        );
+        const revision = await rpc('save_case_draft', {
+          p_version_id: created.new_draft_version_id,
+          p_case_data: caseData,
+          p_expected_revision: 0
+        });
 
-        if (
-          !Number.isInteger(revision) ||
-          revision < 1
-        ) {
-          throw Error(
-            'Unexpected revision response'
-          );
+        if (!Number.isInteger(revision) || revision < 1) {
+          throw Error('Unexpected revision response.');
         }
 
       } catch (error) {
@@ -1011,8 +1415,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       view = 'mine';
 
-      document.querySelectorAll('[data-view]').forEach(
-        b => b.setAttribute(
+      document.querySelectorAll('[data-view]').forEach(b =>
+        b.setAttribute(
           'aria-pressed',
           String(b.dataset.view === 'mine')
         )
@@ -1020,19 +1424,19 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       try {
         await loadCases();
-
         say('Copy created: ' + title + '.' + warning);
       } catch (error) {
         say(
-          'Copy created (ID ' +
-          created.new_case_id +
-          '), but refresh failed: ' +
-          error.message +
-          warning
+          'Copy created (ID ' + created.new_case_id +
+          '), but refresh failed: ' + error.message + warning
         );
       }
     })
   );
+
+  // ==================================================
+  // READ-ONLY DRAFT PREVIEW
+  // ==================================================
 
   async function openDraft(c) {
     const versions = await request(
@@ -1041,23 +1445,14 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       '&status=eq.draft&order=version_number.desc&limit=1'
     );
 
-    if (
-      !Array.isArray(versions) ||
-      !versions.length
-    ) {
-      throw Error(
-        'No accessible draft version found for this case.'
-      );
+    if (!Array.isArray(versions) || !versions.length) {
+      throw Error('No accessible draft version found for this case.');
     }
 
     const v = versions[0];
     const d = v.case_data;
 
-    if (
-      !d ||
-      typeof d !== 'object' ||
-      Array.isArray(d)
-    ) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) {
       throw Error('Unexpected draft JSON.');
     }
 
@@ -1098,40 +1493,38 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     $('draftPreview').classList.remove('hidden');
     $('draftPreview').scrollIntoView({block: 'start'});
 
-    say(
-      'Draft loaded read-only. No changes were made.'
-    );
+    say('Draft loaded read-only. No changes were made.');
   }
 
-  $('closePreview').addEventListener(
-    'click',
-    () => {
-      $('draftPreview').classList.add('hidden');
-      $('listTitle').scrollIntoView({block: 'start'});
-    }
-  );
+  $('closePreview').addEventListener('click', () => {
+    $('draftPreview').classList.add('hidden');
+    $('listTitle').scrollIntoView({block: 'start'});
+  });
+
+  // ==================================================
+  // CASE BUILDER
+  // ==================================================
 
   async function openEditor(c) {
+    await loadMyCollaborations();
+
+    if (!canEditCase(c)) {
+      throw Error('You do not have permission to edit this case.');
+    }
+
     const versions = await request(
       '/rest/v1/case_versions?select=id,case_data,version_number,edit_revision&case_id=eq.' +
       encodeURIComponent(c.id) +
       '&status=eq.draft&order=version_number.desc&limit=1'
     );
 
-    if (
-      !Array.isArray(versions) ||
-      !versions.length
-    ) {
+    if (!Array.isArray(versions) || !versions.length) {
       throw Error('No accessible draft found.');
     }
 
     const data = versions[0].case_data;
 
-    if (
-      !data ||
-      typeof data !== 'object' ||
-      Array.isArray(data)
-    ) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
       throw Error('Invalid case JSON.');
     }
 
@@ -1163,35 +1556,21 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         return;
       }
 
-      if (
-        event.data?.type ===
-        'emersion-editor-ready'
-      ) {
+      if (event.data?.type === 'emersion-editor-ready') {
         frame.contentWindow.postMessage(
           payload,
           location.origin
         );
       }
 
-      if (
-        event.data?.type ===
-        'emersion-draft-loaded'
-      ) {
-        say(
-          'Draft populated in Case Builder (not saved).'
-        );
+      if (event.data?.type === 'emersion-draft-loaded') {
+        say('Draft populated in Case Builder (not saved).');
 
-        window.removeEventListener(
-          'message',
-          onReady
-        );
+        window.removeEventListener('message', onReady);
       }
     };
 
-    window.addEventListener(
-      'message',
-      onReady
-    );
+    window.addEventListener('message', onReady);
 
     frame.onload = () => {
       if (
@@ -1209,240 +1588,152 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
     $('editorPanel').scrollIntoView({block: 'start'});
 
-    say(
-      'Case Builder opened. Changes are not saved yet.'
-    );
+    say('Case Builder opened. Changes are not saved yet.');
   }
 
-  window.addEventListener(
-    'message',
-    async event => {
-      const frame = $('caseEditorFrame');
+  window.addEventListener('message', async event => {
+    const frame = $('caseEditorFrame');
 
-      if (
-        event.source !== frame.contentWindow ||
-        event.origin !== location.origin ||
-        event.data?.type !== 'emersion-save-draft'
-      ) {
-        return;
-      }
-
-      const respond = (ok, revision, error) =>
-        frame.contentWindow?.postMessage(
-          {
-            type: 'emersion-save-result',
-            ok,
-            revision,
-            error
-          },
-          location.origin
-        );
-
-      if (saveBusy) {
-        respond(
-          false,
-          null,
-          'A save is already in progress.'
-        );
-        return;
-      }
-
-      if (!token || !user || !activeDraft) {
-        respond(
-          false,
-          null,
-          'Sign in and open a draft first.'
-        );
-        return;
-      }
-
-      const data = event.data.caseData;
-
-      if (
-        !data ||
-        typeof data !== 'object' ||
-        Array.isArray(data)
-      ) {
-        respond(
-          false,
-          null,
-          'Invalid case JSON.'
-        );
-        return;
-      }
-
-      saveBusy = true;
-
-      try {
-        const revision = await request(
-          '/rest/v1/rpc/save_case_draft',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              p_version_id: activeDraft.versionId,
-              p_case_data: data,
-              p_expected_revision: activeDraft.revision
-            })
-          }
-        );
-
-        if (
-          !Number.isInteger(revision) ||
-          revision <= activeDraft.revision
-        ) {
-          throw Error(
-            'Unexpected revision response. ' +
-            'Refresh before retrying.'
-          );
-        }
-
-        activeDraft.revision = revision;
-
-        respond(true, revision);
-
-        say(
-          'Draft saved successfully. Revision ' +
-          revision + '.'
-        );
-
-      } catch (error) {
-        respond(false, null, error.message);
-
-        say(
-          'Save failed: ' +
-          error.message +
-          ' If this is a revision conflict, ' +
-          'return to cases and reopen the draft.'
-        );
-
-      } finally {
-        saveBusy = false;
-      }
-    }
-  );
-
-  $('closeEditor').addEventListener(
-    'click',
-    () => {
-      activeDraft = null;
-      $('caseEditorFrame').src = 'about:blank';
-      $('editorPanel').classList.add('hidden');
-    }
-  );
-
-  async function run(fn) {
-    if (busy) return;
-
-    busy = true;
-
-    for (
-      const b of document.querySelectorAll('button')
+    if (
+      event.source !== frame.contentWindow ||
+      event.origin !== location.origin ||
+      event.data?.type !== 'emersion-save-draft'
     ) {
-      b.disabled = true;
+      return;
     }
+
+    const respond = (ok, revision, error) =>
+      frame.contentWindow?.postMessage(
+        {
+          type: 'emersion-save-result',
+          ok,
+          revision,
+          error
+        },
+        location.origin
+      );
+
+    if (saveBusy) {
+      respond(false, null, 'A save is already in progress.');
+      return;
+    }
+
+    if (!token || !user || !activeDraft) {
+      respond(false, null, 'Sign in and open a draft first.');
+      return;
+    }
+
+    const data = event.data.caseData;
+
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      respond(false, null, 'Invalid case JSON.');
+      return;
+    }
+
+    saveBusy = true;
 
     try {
-      await fn();
+      const revision = await rpc('save_case_draft', {
+        p_version_id: activeDraft.versionId,
+        p_case_data: data,
+        p_expected_revision: activeDraft.revision
+      });
 
-    } catch (err) {
-      say('Error: ' + err.message);
+      if (
+        !Number.isInteger(revision) ||
+        revision <= activeDraft.revision
+      ) {
+        throw Error(
+          'Unexpected revision response. Refresh before retrying.'
+        );
+      }
+
+      activeDraft.revision = revision;
+
+      respond(true, revision);
+
+      say('Draft saved successfully. Revision ' + revision + '.');
+
+    } catch (error) {
+      respond(false, null, error.message);
+
+      say(
+        'Save failed: ' + error.message +
+        ' If this is a revision conflict, ' +
+        'return to cases and reopen the draft.'
+      );
 
     } finally {
-      busy = false;
-
-      for (
-        const b of document.querySelectorAll('button')
-      ) {
-        b.disabled = false;
-      }
+      saveBusy = false;
     }
-  }
+  });
 
-  // --------------------------------------------------
+  $('closeEditor').addEventListener('click', () => {
+    activeDraft = null;
+
+    $('caseEditorFrame').src = 'about:blank';
+    $('editorPanel').classList.add('hidden');
+  });
+
+  // ==================================================
   // FACULTY REGISTRATION
-  // --------------------------------------------------
+  // ==================================================
 
-  $('showRegistration').addEventListener(
-    'click',
-    () => {
-      showPanel('registrationPanel');
+  $('showRegistration').addEventListener('click', () => {
+    showPanel('registrationPanel');
 
-      $('registrationNotice').textContent = '';
+    $('registrationNotice').textContent = '';
 
-      say('');
+    say('');
 
-      $('registerName').focus();
-    }
-  );
+    $('registerName').focus();
+  });
 
-  $('cancelRegistration').addEventListener(
-    'click',
-    () => {
-      showPanel('loginPanel');
+  $('cancelRegistration').addEventListener('click', () => {
+    showPanel('loginPanel');
 
-      $('registerPassword').value = '';
-      $('registerPasswordConfirm').value = '';
+    $('registerPassword').value = '';
+    $('registerPasswordConfirm').value = '';
 
-      say('');
-    }
-  );
+    say('');
+  });
 
-  $('registerButton').addEventListener(
-    'click',
-    () => run(async () => {
+  $('registerButton').addEventListener('click', () =>
+    run(async () => {
       const name = $('registerName').value.trim();
       const email = $('registerEmail').value.trim();
       const password = $('registerPassword').value;
-      const confirmation =
-        $('registerPasswordConfirm').value;
+      const confirmation = $('registerPasswordConfirm').value;
 
-      if (
-        !name ||
-        !email ||
-        !password ||
-        !confirmation
-      ) {
-        throw Error(
-          'Please complete all registration fields.'
-        );
+      if (!name || !email || !password || !confirmation) {
+        throw Error('Please complete all registration fields.');
       }
 
-      if (
-        !$('registerEmail').validity.valid
-      ) {
-        throw Error(
-          'Please enter a valid email address.'
-        );
+      if (!$('registerEmail').validity.valid) {
+        throw Error('Please enter a valid email address.');
       }
 
       if (password.length < 12) {
-        throw Error(
-          'Password must contain at least 12 characters.'
-        );
+        throw Error('Password must contain at least 12 characters.');
       }
 
       if (password !== confirmation) {
         throw Error('Passwords do not match.');
       }
 
-      const data = await request(
-        '/auth/v1/signup',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            email,
-            password,
-            data: {
-              display_name: name
-            }
-          })
-        }
-      );
+      const data = await request('/auth/v1/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password,
+          data: {
+            display_name: name
+          }
+        })
+      });
 
       if (!data || !data.user) {
-        throw Error(
-          'Registration response was incomplete.'
-        );
+        throw Error('Registration response was incomplete.');
       }
 
       token = null;
@@ -1460,20 +1751,17 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     })
   );
 
-  // --------------------------------------------------
+  // ==================================================
   // FACULTY LOGIN
-  // --------------------------------------------------
+  // ==================================================
 
-  $('loginButton').addEventListener(
-    'click',
-    () => run(async () => {
+  $('loginButton').addEventListener('click', () =>
+    run(async () => {
       const email = $('email').value.trim();
       const password = $('password').value;
 
       if (!email || !password) {
-        throw Error(
-          'Enter your faculty account email and password.'
-        );
+        throw Error('Enter your faculty account email and password.');
       }
 
       token = null;
@@ -1483,20 +1771,12 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         '/auth/v1/token?grant_type=password',
         {
           method: 'POST',
-          body: JSON.stringify({
-            email,
-            password
-          })
+          body: JSON.stringify({email, password})
         }
       );
 
-      if (
-        !data.access_token ||
-        !data.user?.id
-      ) {
-        throw Error(
-          'Authentication response incomplete.'
-        );
+      if (!data.access_token || !data.user?.id) {
+        throw Error('Authentication response incomplete.');
       }
 
       token = data.access_token;
@@ -1507,21 +1787,14 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       let approved;
 
       try {
-        approved = await request(
-          '/rest/v1/rpc/is_approved_faculty',
-          {
-            method: 'POST',
-            body: '{}'
-          }
-        );
+        approved = await rpc('is_approved_faculty');
 
       } catch (error) {
         token = null;
         user = null;
 
         throw Error(
-          'Unable to verify faculty approval. ' +
-          error.message
+          'Unable to verify faculty approval. ' + error.message
         );
       }
 
@@ -1539,8 +1812,16 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
         return;
       }
 
-      $('identity').textContent =
-        user.email || user.id;
+      $('identity').textContent = user.email || user.id;
+
+      view = 'mine';
+
+      document.querySelectorAll('[data-view]').forEach(b =>
+        b.setAttribute(
+          'aria-pressed',
+          String(b.dataset.view === 'mine')
+        )
+      );
 
       show(true);
 
@@ -1548,18 +1829,20 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     })
   );
 
-  // --------------------------------------------------
+  // ==================================================
   // SIGN OUT
-  // --------------------------------------------------
+  // ==================================================
 
-  $('logoutButton').addEventListener(
-    'click',
-    () => run(async () => {
+  $('logoutButton').addEventListener('click', () =>
+    run(async () => {
       const oldToken = token;
-      const k = PUBLISHABLE_KEY;
 
       token = null;
       user = null;
+
+      myCollaborations.clear();
+
+      closeSharePanel();
 
       $('cards').replaceChildren();
       $('draftPreview').classList.add('hidden');
@@ -1580,65 +1863,48 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       if (oldToken) {
         try {
-          await fetch(
-            BASE + '/auth/v1/logout',
-            {
-              method: 'POST',
-              headers: {
-                apikey: k,
-                Authorization: 'Bearer ' + oldToken
-              }
+          await fetch(BASE + '/auth/v1/logout', {
+            method: 'POST',
+            headers: {
+              apikey: PUBLISHABLE_KEY,
+              Authorization: 'Bearer ' + oldToken
             }
-          );
+          });
         } catch {}
       }
     })
   );
 
-  // --------------------------------------------------
+  // ==================================================
   // CREATE DRAFT
-  // --------------------------------------------------
+  // ==================================================
 
-  $('createButton').addEventListener(
-    'click',
-    () => {
-      $('createPanel').classList.remove('hidden');
-      $('newCaseTitle').focus();
-    }
-  );
+  $('createButton').addEventListener('click', () => {
+    $('createPanel').classList.remove('hidden');
+    $('newCaseTitle').focus();
+  });
 
-  $('cancelCreate').addEventListener(
-    'click',
-    () => {
-      $('createPanel').classList.add('hidden');
-      $('newCaseTitle').value = '';
-    }
-  );
+  $('cancelCreate').addEventListener('click', () => {
+    $('createPanel').classList.add('hidden');
+    $('newCaseTitle').value = '';
+  });
 
-  $('confirmCreate').addEventListener(
-    'click',
-    () => run(async () => {
+  $('confirmCreate').addEventListener('click', () =>
+    run(async () => {
       if (!token || !user) {
         throw Error('Sign in first.');
       }
 
-      const title =
-        $('newCaseTitle').value.trim();
+      const title = $('newCaseTitle').value.trim();
 
       if (!title) {
         throw Error('A case title is required.');
       }
 
-      const result = await request(
-        '/rest/v1/rpc/create_case_draft',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            p_title: title,
-            p_case_data: {}
-          })
-        }
-      );
+      const result = await rpc('create_case_draft', {
+        p_title: title,
+        p_case_data: {}
+      });
 
       if (
         !Array.isArray(result) ||
@@ -1655,8 +1921,8 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
       view = 'mine';
 
-      document.querySelectorAll('[data-view]').forEach(
-        b => b.setAttribute(
+      document.querySelectorAll('[data-view]').forEach(b =>
+        b.setAttribute(
           'aria-pressed',
           String(b.dataset.view === 'mine')
         )
@@ -1667,30 +1933,32 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
         say('Draft created: ' + title);
 
-      } catch (e) {
+      } catch (error) {
         say(
-          'Draft created (ID: ' +
-          result[0].new_case_id +
-          '), but list refresh failed: ' +
-          e.message
+          'Draft created (ID: ' + result[0].new_case_id +
+          '), but list refresh failed: ' + error.message
         );
       }
     })
   );
 
-  $('refreshButton').addEventListener(
-    'click',
-    () => run(loadCases)
+  // ==================================================
+  // REFRESH AND VIEW SWITCHING
+  // ==================================================
+
+  $('refreshButton').addEventListener('click', () =>
+    run(loadCases)
   );
 
-  document.querySelectorAll('[data-view]').forEach(
-    button => button.addEventListener(
-      'click',
-      () => run(async () => {
+  document.querySelectorAll('[data-view]').forEach(button =>
+    button.addEventListener('click', () =>
+      run(async () => {
         view = button.dataset.view;
 
-        document.querySelectorAll('[data-view]').forEach(
-          b => b.setAttribute(
+        closeSharePanel();
+
+        document.querySelectorAll('[data-view]').forEach(b =>
+          b.setAttribute(
             'aria-pressed',
             String(b === button)
           )
@@ -1701,16 +1969,17 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     )
   );
 
-  // --------------------------------------------------
+  // ==================================================
   // INITIALIZATION
-  // --------------------------------------------------
+  // ==================================================
 
   show(false);
 
-  // Process recovery links after the interface is initialized.
   handleRecoveryRedirect().catch(error => {
     clearRecoveryCredentials();
+
     showPanel('loginPanel');
+
     say('Recovery initialization failed: ' + error.message);
   });
 
