@@ -4,7 +4,6 @@
 <section class="card" id="loginPanel">
   <h2>Faculty sign-in</h2>
   <p class="muted">Use an existing Supabase development account. Public registration is not enabled here.</p>
-  <label for="apiKey">Supabase publishable key</label><input id="apiKey" type="password" autocomplete="off" placeholder="sb_publishable_...">
   <label for="email">Email</label><input id="email" type="email" autocomplete="username">
   <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
   <div class="actions"><button id="loginButton" class="primary" type="button">Sign in</button></div>
@@ -20,11 +19,12 @@
 </main><script>
 (()=>{
   const BASE='https://cfyewxesbxvvixnwxzoc.supabase.co';
+  const PUBLISHABLE_KEY='sb_publishable_RxzHBW53F3iyCzdTZXjEMA_dmjbricX';
   const $=id=>document.getElementById(id);
   let token=null, user=null, view='mine', busy=false, activeDraft=null, saveBusy=false, copySourceCase=null;
   const say=text=>{$('message').textContent=text};
   const show=loggedIn=>{$('loginPanel').classList.toggle('hidden',loggedIn);$('signedInPanel').classList.toggle('hidden',!loggedIn)};
-  function key(){const k=$('apiKey').value.trim();if(!k.startsWith('sb_publishable_'))throw Error('Enter your Supabase publishable key.');return k}
+  function key(){return PUBLISHABLE_KEY}
   async function request(path,opts={}){
     const headers={'apikey':key(),'Content-Type':'application/json',...(token?{'Authorization':'Bearer '+token}:{}),...(opts.headers||{})};
     const response=await fetch(BASE+path,{...opts,headers,cache:'no-store'});
@@ -146,7 +146,7 @@
     await loadCases();
   }));
   $('logoutButton').addEventListener('click',()=>run(async()=>{
-    const oldToken=token, k=$('apiKey').value.trim();token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');closeCopy();$('newCaseTitle').value='';show(false);say('Signed out.');
+    const oldToken=token, k=PUBLISHABLE_KEY;token=null;user=null;$('cards').replaceChildren();$('draftPreview').classList.add('hidden');activeDraft=null;$('caseEditorFrame').src='about:blank';$('editorPanel').classList.add('hidden');$('createPanel').classList.add('hidden');closeCopy();$('newCaseTitle').value='';show(false);say('Signed out.');
     if(oldToken){try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+oldToken}})}catch{}}
   }));
   $('createButton').addEventListener('click',()=>{$('createPanel').classList.remove('hidden');$('newCaseTitle').focus()});
