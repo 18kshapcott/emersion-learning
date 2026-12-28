@@ -517,10 +517,9 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     </button>
   </div>
 </div>
-    <button
+<button
   type="button"
   id="validateForPublishingButton"
-  onclick="requestPublishingValidation()"
   class="emersion-button emersion-button-faculty"
 >
   Validate for Publishing
@@ -1813,7 +1812,15 @@ validatedDraft = null;
       saveBusy = false;
     }
   });
-  window.addEventListener('message', event => {
+$('validateForPublishingButton').addEventListener(
+  'click',
+  requestPublishingValidation
+);
+  
+ // =====================================
+// STEP 63J-13B: SAVED DRAFT VALIDATION
+// =====================================
+window.addEventListener('message', event => {
   const frame = $('caseEditorFrame');
 
   if (
@@ -1824,49 +1831,69 @@ validatedDraft = null;
     return;
   }
 
-  if (!pendingValidation || !activeDraft) {
+  const result = event.data;
+
+  // Ignore unexpected or outdated validation responses.
+  if (
+    !pendingValidation ||
+    !activeDraft ||
+    !result.requestId ||
+    result.requestId !== pendingValidation.requestId
+  ) {
     return;
   }
 
-  const result = event.data;
+  // Verify that the same saved revision is still open.
+  if (
+    pendingValidation.caseId !== activeDraft.caseId ||
+    pendingValidation.versionId !== activeDraft.versionId ||
+    pendingValidation.revision !== activeDraft.revision ||
+    workspaceDraftDirty ||
+    saveBusy
+  ) {
+    validatedDraft = null;
+    pendingValidation = null;
 
-  if (!result.isValid) {
+    say(
+      'Draft changed during validation. Please validate again.'
+    );
+
+    return;
+  }
+
+  // Reject validation errors or malformed responses.
+  if (
+    result.isValid !== true ||
+    !Array.isArray(result.errors) ||
+    !Array.isArray(result.warnings) ||
+    result.errors.length > 0
+  ) {
     validatedDraft = null;
     pendingValidation = null;
 
     say(
       'Validation found errors. Correct them before publishing.'
     );
+
     return;
   }
 
-  if (
-    pendingValidation.caseId !== activeDraft.caseId ||
-    pendingValidation.versionId !== activeDraft.versionId ||
-    pendingValidation.revision !== activeDraft.revision
-  ) {
-    validatedDraft = null;
-    pendingValidation = null;
-
-    say('Draft changed during validation. Please validate again.');
-    return;
-  }
-
+  // Record the successfully validated saved revision.
   validatedDraft = {
     caseId: activeDraft.caseId,
     versionId: activeDraft.versionId,
     revision: activeDraft.revision,
-    warnings: Array.isArray(result.warnings)
-      ? result.warnings
-      : []
+    warnings: result.warnings
   };
 
   pendingValidation = null;
 
   say(
-    'Case validation passed for revision ' +
+    'Saved revision ' +
     activeDraft.revision +
-    '. Publishing is not enabled yet.'
+    ' passed validation. ' +
+    result.warnings.length +
+    ' warning(s). Publishing is not enabled yet.'
   );
 });
 // STEP 61E: KEEP LOCAL EDITS
