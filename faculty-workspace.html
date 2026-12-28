@@ -610,7 +610,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   let activeDraft = null;
   let validatedDraft = null;
   let pendingValidation = null;
-
+let publishingWarningsAcknowledged = false;
   function updatePublishingReview() {
   const panel = $('publishingReviewPanel');
   const warningsPanel = $('publishingWarningsPanel');
@@ -646,12 +646,15 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     !saveBusy &&
     !revisionConflict;
 
-  if (!currentValidation) {
-    checkbox.checked = false;
-    status.textContent =
-      'Validate the saved draft before publishing.';
-    return;
-  }
+if (!currentValidation) {
+  checkbox.checked = false;
+  publishingWarningsAcknowledged = false;
+
+  status.textContent =
+    'Validate the saved draft before publishing.';
+
+  return;
+}
 
   const warnings = validatedDraft.warnings || [];
 
@@ -669,8 +672,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
       warningsList.appendChild(item);
     });
   }
-
-  checkbox.checked = false;
+checkbox.checked = publishingWarningsAcknowledged;
 }
   
   let saveBusy = false;
@@ -1857,7 +1859,8 @@ async function requestPublishingValidation() {
   }
 
   validatedDraft = null;
-
+publishingWarningsAcknowledged = false;
+updatePublishingReview();
   // Capture the exact draft identity before requesting data.
   const draft = {
     caseId: activeDraft.caseId,
@@ -2035,6 +2038,20 @@ validatedDraft = null;
 $('validateForPublishingButton').addEventListener(
   'click',
   requestPublishingValidation
+);
+
+$('acknowledgePublishingWarnings').addEventListener(
+  'change',
+  event => {
+    publishingWarningsAcknowledged =
+      event.target.checked === true;
+
+    say(
+      publishingWarningsAcknowledged
+        ? 'Publishing warnings acknowledged.'
+        : 'Publishing warnings acknowledgment removed.'
+    );
+  }
 );
   
  // =====================================
