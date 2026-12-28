@@ -8159,59 +8159,6 @@ window.addEventListener(
   updateFacultyEntryVisibility
 );
   
-function unlockFaculty() {
-
-  const password = document.getElementById("facultyPassword").value;
-  const correctPassword = "pharmacy";
-
-  if (password === correctPassword) {
-    document.getElementById("facultySection").classList.remove("hidden");
-    alert("✅ Faculty mode unlocked");
-  } else {
-    alert("❌ Incorrect password");
-  }
-}
-
-function enableTeachingMode() {
-
-  const entered =
-    document.getElementById("teachingPassword").value;
-
-  const correctPassword = "faculty";
-
-  if (entered === correctPassword) {
-
-    isTeachingMode = true;
-
-    document.getElementById(
-      "teachingModeBtn"
-    ).innerText =
-      "✅ Teaching Mode Enabled";
-
-    document.getElementById(
-      "teachingModeBtn"
-    ).classList.remove(
-      "bg-indigo-600",
-      "hover:bg-indigo-700"
-    );
-
-    document.getElementById(
-      "teachingModeBtn"
-    ).classList.add(
-      "bg-green-600"
-    );
-
-    alert("✅ Teaching Mode Enabled");
-
-  } else {
-
-    isTeachingMode = false;
-
-    alert("❌ Incorrect Teaching Mode Password");
-
-  }
-}
-
 function buildTeachingOutput({ problems, missedCritical, teachingPearls }) {
 
   // ✅ PRIMARY CLINICAL FOCUS
