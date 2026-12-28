@@ -1612,6 +1612,10 @@ Facilitation guidance:
 
 <script>
 
+// Supabase published learner cases
+const SUPABASE_LEARNER_CASES_URL =
+  "https://cfyewxesbxvvixnwxzoc.supabase.co/functions/v1/learner-cases";
+  
 const CASES_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbwdV8WfMbu634y5zb9Y--nKH2CaBGScStle_iRPyZx1tPD8DvYfI-QkxZ9yewPUmN4l/exec";
 
@@ -2283,17 +2287,6 @@ criticalElements: {
 
 }
   ];
-// ✅ Load saved cases from browser
-const savedCases = localStorage.getItem("cases");
-
-if (savedCases) {
-  try {
- cases.splice(0, cases.length, ...JSON.parse(savedCases));
-  } catch {
-    console.error("Failed to load saved cases");
-  }
-};
-
 
 let currentCase = null;
 let caseSubmitted = false;
@@ -2356,118 +2349,97 @@ function cloneCase() {
   document.getElementById("facultySection").classList.remove("hidden");
 
   alert("✅ Case cloned! Edit and save.");
-}
+};
 
-function loadCasesFromServer() {
+async function loadCasesFromServer() {
+  console.log("Loading published cases from Supabase...");
 
-  console.log(
-    "Loading patient cases from the case-storage server..."
-  );
+  // Clear bundled cases while loading.
+  cases.splice(0, cases.length);
+  init();
 
-  fetch(CASES_SCRIPT_URL)
-    .then(response => {
-
-      if (!response.ok) {
-        throw new Error(
-          `Case request failed with status ${response.status}`
-        );
-      }
-
-      return response.json();
-
-    })
-    .then(serverCases => {
-
-      if (!Array.isArray(serverCases)) {
-        throw new Error(
-          "The case-storage server did not return an array."
-        );
-      }
-
-      /*
-        Only accept objects that resemble EMeRsion patient cases.
-        An analytics record should not pass this test.
-      */
-      const validCases =
-        serverCases.filter(caseRecord => {
-
-          const hasIdentity =
-            caseRecord &&
-            caseRecord.id != null &&
-            (
-              caseRecord.title ||
-              caseRecord.displayTitle
-            );
-
-          const hasAnswerStructure =
-            Array.isArray(caseRecord.problems) ||
-            Array.isArray(caseRecord.diagnoses) ||
-            Boolean(caseRecord.diagnosis);
-
-          return (
-            hasIdentity &&
-            hasAnswerStructure
-          );
-
-        });
-
-      if (validCases.length === 0) {
-        throw new Error(
-          "No valid EMeRsion patient cases were returned."
-        );
-      }
-
-      const uniqueCases = [];
-      const seenIds = new Set();
-
-      validCases.forEach(caseRecord => {
-
-        const normalizedId =
-          String(caseRecord.id);
-
-        if (!seenIds.has(normalizedId)) {
-
-          seenIds.add(normalizedId);
-
-          uniqueCases.push(caseRecord);
-
+  try {
+    const response = await fetch(
+      SUPABASE_LEARNER_CASES_URL,
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json"
         }
+      }
+    );
 
-      });
-
-      cases.splice(
-        0,
-        cases.length,
-        ...uniqueCases
+    if (!response.ok) {
+      throw new Error(
+        "Supabase request failed: " + response.status
       );
+    }
 
-      console.log(
-        `Loaded ${uniqueCases.length} valid patient cases.`
+    const serverCases = await response.json();
+
+    if (!Array.isArray(serverCases)) {
+      throw new Error(
+        "Supabase did not return a case array."
       );
+    }
 
-      init();
+    const validCases = serverCases.filter(c =>
+      c &&
+      typeof c === "object" &&
+      !Array.isArray(c) &&
+      c.id != null &&
+      (c.displayTitle || c.title) &&
+      (
+        Array.isArray(c.problems) ||
+        Array.isArray(c.diagnoses) ||
+        Boolean(c.diagnosis)
+      )
+    );
 
-    })
-    .catch(error => {
+    const uniqueCases = [];
+    const seenIds = new Set();
 
-      console.error(
-        "Patient-case loading failed:",
-        error
-      );
+    validCases.forEach(c => {
+      const id = String(c.id);
 
-      console.log(
-        "Keeping the patient cases already available in the browser."
-      );
-
-      /*
-        Do not empty the local case list when the server fails.
-      */
-      init();
-
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        uniqueCases.push(c);
+      }
     });
 
+    cases.splice(
+      0,
+      cases.length,
+      ...uniqueCases
+    );
+
+    console.log(
+      "Loaded " + uniqueCases.length +
+      " published cases from Supabase."
+    );
+
+    init();
+
+  } catch (error) {
+    console.error(
+      "Supabase case loading failed:",
+      error
+    );
+
+    // Never fall back to unpublished cases.
+    cases.splice(0, cases.length);
+    init();
+
+    alert(
+      "Published cases could not be loaded. " +
+      "Please refresh and try again."
+    );
+  }
 }
 
+  
 function filterCases() {
 
   const query =
@@ -11591,9 +11563,6 @@ let queryStyle = "focused";
 if (queryCount > 20) queryStyle = "shotgun";
 else if (queryCount > 12) queryStyle = "moderate";
 
-
-
-init();
 loadCasesFromServer();
 
 
