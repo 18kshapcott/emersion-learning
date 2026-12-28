@@ -517,7 +517,14 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     </button>
   </div>
 </div>
-    
+    <button
+  type="button"
+  id="validateForPublishingButton"
+  onclick="requestPublishingValidation()"
+  class="emersion-button emersion-button-faculty"
+>
+  Validate for Publishing
+</button>
     <iframe
       id="caseEditorFrame"
       title="EMeRsion Case Builder"
@@ -1608,7 +1615,44 @@ function resetWorkspaceDraftState() {
   // ==================================================
   // CASE BUILDER
   // ==================================================
+async function requestPublishingValidation() {
+  if (!activeDraft || !token || !user) {
+    say('Open a draft before validating.');
+    return;
+  }
 
+  if (saveBusy || workspaceDraftDirty) {
+    say('Save your changes before validating for publishing.');
+    return;
+  }
+
+  if (pendingValidation) {
+    say('Validation is already in progress.');
+    return;
+  }
+
+  const frame = $('caseEditorFrame');
+
+  if (!frame.contentWindow) {
+    say('Case Builder is not available.');
+    return;
+  }
+
+  validatedDraft = null;
+
+  pendingValidation = {
+    caseId: activeDraft.caseId,
+    versionId: activeDraft.versionId,
+    revision: activeDraft.revision
+  };
+
+  frame.contentWindow.postMessage(
+    { type: 'emersion-request-validation' },
+    location.origin
+  );
+
+  say('Checking case validation...');
+}
   async function openEditor(c) {
     await loadMyCollaborations();
 
