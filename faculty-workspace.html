@@ -556,6 +556,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   let busy = false;
 
   let activeDraft = null;
+  let validatedDraft = null;
   let saveBusy = false;
   // =====================================
 // STEP 60: UNSAVED CHANGES PROTECTION
@@ -1777,7 +1778,7 @@ window.addEventListener('message', event => {
       }
 
       activeDraft.revision = revision;
-
+validatedDraft = null;
       respond(true, revision);
 
       say('Draft saved successfully. Revision ' + revision + '.');
@@ -1935,7 +1936,7 @@ $('closeEditor').addEventListener('click', () => {
 
   resetWorkspaceDraftState();
 clearRevisionConflict();
-  
+  validatedDraft = null;
   $('listTitle').scrollIntoView({
     block: 'start'
   });
