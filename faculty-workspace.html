@@ -524,6 +524,52 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 >
   Validate for Publishing
 </button>
+    <!-- STEP 63J-14: PUBLISHING REVIEW -->
+<section
+  id="publishingReviewPanel"
+  class="card hidden"
+  aria-labelledby="publishingReviewHeading"
+>
+  <h3 id="publishingReviewHeading">
+    Publishing Review
+  </h3>
+
+  <p id="publishingReviewStatus" role="status" aria-live="polite">
+    Validate your saved draft before publishing.
+  </p>
+
+  <div id="publishingWarningsPanel" class="hidden">
+    <h4>Recommended Items to Review</h4>
+
+    <ul id="publishingWarningsList"></ul>
+
+    <label>
+      <input
+        type="checkbox"
+        id="acknowledgePublishingWarnings"
+        style="width:auto"
+      >
+      I have reviewed these warnings and accept responsibility
+      for the clinical accuracy of this case.
+    </label>
+  </div>
+
+  <div class="actions">
+    <button
+      type="button"
+      id="publishCaseButton"
+      class="primary"
+      disabled
+    >
+      Publish Case
+    </button>
+  </div>
+
+  <p class="muted">
+    Publishing is not enabled yet.
+    Only the case owner will be permitted to publish.
+  </p>
+</section>
     <iframe
       id="caseEditorFrame"
       title="EMeRsion Case Builder"
@@ -564,6 +610,69 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   let activeDraft = null;
   let validatedDraft = null;
   let pendingValidation = null;
+
+  function updatePublishingReview() {
+  const panel = $('publishingReviewPanel');
+  const warningsPanel = $('publishingWarningsPanel');
+  const warningsList = $('publishingWarningsList');
+  const checkbox = $('acknowledgePublishingWarnings');
+  const status = $('publishingReviewStatus');
+  const publishButton = $('publishCaseButton');
+
+  if (!panel || !warningsPanel || !warningsList ||
+      !checkbox || !status || !publishButton) {
+    return;
+  }
+
+  panel.classList.toggle('hidden', !activeDraft);
+
+  warningsList.replaceChildren();
+  warningsPanel.classList.add('hidden');
+
+  // Publishing remains disabled during Step 63J-14.
+  publishButton.disabled = true;
+
+  if (!activeDraft) {
+    checkbox.checked = false;
+    return;
+  }
+
+  const currentValidation =
+    validatedDraft &&
+    validatedDraft.caseId === activeDraft.caseId &&
+    validatedDraft.versionId === activeDraft.versionId &&
+    validatedDraft.revision === activeDraft.revision &&
+    !workspaceDraftDirty &&
+    !saveBusy &&
+    !revisionConflict;
+
+  if (!currentValidation) {
+    checkbox.checked = false;
+    status.textContent =
+      'Validate the saved draft before publishing.';
+    return;
+  }
+
+  const warnings = validatedDraft.warnings || [];
+
+  status.textContent =
+    'Saved revision ' + activeDraft.revision +
+    ' passed validation. ' +
+    warnings.length + ' warning(s).';
+
+  if (warnings.length > 0) {
+    warningsPanel.classList.remove('hidden');
+
+    warnings.forEach(warning => {
+      const item = document.createElement('li');
+      item.textContent = String(warning);
+      warningsList.appendChild(item);
+    });
+  }
+
+  checkbox.checked = false;
+}
+  
   let saveBusy = false;
   // =====================================
 // STEP 60: UNSAVED CHANGES PROTECTION
@@ -575,7 +684,9 @@ let revisionConflict = false;
 
 function showRevisionConflict() {
   revisionConflict = true;
-
+validatedDraft = null;
+pendingValidation = null;
+updatePublishingReview();
   $('revisionConflictPanel').classList.remove('hidden');
 
   workspaceDraftDirty = true;
@@ -1784,6 +1895,7 @@ async function requestPublishingValidation() {
       activeDraft.revision = revision;
 validatedDraft = null;
       pendingValidation = null;
+      updatePublishingReview();
       respond(true, revision);
 
       say('Draft saved successfully. Revision ' + revision + '.');
@@ -1878,6 +1990,7 @@ window.addEventListener('message', event => {
   };
 
   pendingValidation = null;
+  updatePublishingReview();
 
   say(
     'Saved revision ' +
