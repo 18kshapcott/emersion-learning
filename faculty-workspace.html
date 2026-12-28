@@ -586,6 +586,34 @@ the editable draft.
     </iframe>
   </section>
 
+<!-- CASE LIBRARY SEARCH AND FILTERS -->
+<section class="card" aria-label="Case library filters">
+
+  <h3>Find a Case</h3>
+
+  <label for="workspaceCaseSearch">
+    Search cases
+  </label>
+
+  <input
+    id="workspaceCaseSearch"
+    type="search"
+    placeholder="Search by case title..."
+    autocomplete="off"
+  >
+
+  <label for="workspaceStatusFilter">
+    Case status
+  </label>
+
+  <select id="workspaceStatusFilter">
+    <option value="all">All statuses</option>
+    <option value="published">Published</option>
+    <option value="draft">Draft</option>
+  </select>
+
+</section>
+  
   <h2 id="listTitle">My Cases</h2>
   <div id="cards" class="grid"></div>
 
@@ -1236,12 +1264,37 @@ async function run(fn) {
       throw Error('Unexpected case response.');
     }
 
-    const chosen = rows.filter(c =>
-      view === 'mine'
-        ? c.owner_id === user.id
-        : c.owner_id !== user.id &&
-          myCollaborations.has(c.id)
-    );
+const searchText = (
+  $('workspaceCaseSearch')?.value || ''
+).trim().toLowerCase();
+
+const statusFilter =
+  $('workspaceStatusFilter')?.value || 'all';
+
+const chosen = rows.filter(c => {
+
+  const hasAccess =
+    view === 'mine'
+      ? c.owner_id === user.id
+      : c.owner_id !== user.id &&
+        myCollaborations.has(c.id);
+
+  const matchesSearch =
+    String(c.title || '')
+      .toLowerCase()
+      .includes(searchText);
+
+  const matchesStatus =
+    statusFilter === 'all' ||
+    c.status === statusFilter;
+
+  return (
+    hasAccess &&
+    matchesSearch &&
+    matchesStatus
+  );
+
+});
 
     const cards = $('cards');
     cards.replaceChildren();
@@ -2774,6 +2827,20 @@ clearRevisionConflict();
     run(loadCases)
   );
 
+// =====================================
+// CASE LIBRARY SEARCH AND FILTERING
+// =====================================
+
+$('workspaceCaseSearch').addEventListener(
+  'input',
+  () => run(loadCases)
+);
+
+$('workspaceStatusFilter').addEventListener(
+  'change',
+  () => run(loadCases)
+);
+  
   document.querySelectorAll('[data-view]').forEach(button =>
     button.addEventListener('click', () =>
       run(async () => {
