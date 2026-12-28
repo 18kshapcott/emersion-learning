@@ -362,6 +362,64 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     <button type="button" id="refreshButton">Refresh cases</button>
   </div>
 
+<!-- STEP 62: TEMPORARY LEGACY CASE MIGRATION -->
+<section
+  id="legacyMigrationPanel"
+  class="card"
+  style="margin:20px 0;border-color:#059669"
+>
+  <h2>Legacy Case Migration</h2>
+
+  <p class="muted">
+    Temporary development tool for importing
+    the original 26 EMeRsion cases.
+  </p>
+
+  <p>
+    Imported cases will be owned by your
+    authenticated faculty account and
+    remain unpublished drafts.
+  </p>
+
+  <label for="legacyCaseFile">
+    Select combined legacy JSON file
+  </label>
+
+  <input
+    type="file"
+    id="legacyCaseFile"
+    accept=".json,application/json"
+  >
+
+  <div class="actions">
+    <button
+      type="button"
+      id="validateLegacyCases"
+      class="primary"
+    >
+      Validate Cases
+    </button>
+
+    <button
+      type="button"
+      id="importLegacyCases"
+      disabled
+    >
+      Import 26 Cases
+    </button>
+  </div>
+
+  <p
+    id="legacyMigrationStatus"
+    role="status"
+    aria-live="polite"
+  >
+    Select your combined JSON file to begin.
+  </p>
+
+  <div id="legacyMigrationResults"></div>
+</section>
+  
   <!-- CREATE DRAFT -->
 
   <section class="card hidden" id="createPanel">
