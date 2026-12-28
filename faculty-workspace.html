@@ -1874,9 +1874,9 @@ $('reloadConflictDraft').addEventListener('click', () =>
 
     activeDraft.revision = latest.edit_revision;
 
-    clearRevisionConflict();
     resetWorkspaceDraftState();
-
+  clearRevisionConflict();
+    
     say(
       'Latest Supabase draft loaded. Revision ' +
       latest.edit_revision + '.'
@@ -1895,6 +1895,7 @@ $('closeEditor').addEventListener('click', () => {
 
   resetWorkspaceDraftState();
 clearRevisionConflict();
+  
   $('listTitle').scrollIntoView({
     block: 'start'
   });
@@ -2079,6 +2080,7 @@ $('logoutButton').addEventListener('click', () =>
       $('caseEditorFrame').src = 'about:blank';
       $('editorPanel').classList.add('hidden');
       $('createPanel').classList.add('hidden');
+    
     resetWorkspaceDraftState();
 clearRevisionConflict();
       closeCopy();
