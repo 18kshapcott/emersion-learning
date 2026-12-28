@@ -1819,7 +1819,8 @@ $('keepConflictEdits').addEventListener('click', () => {
     block: 'start'
   });
 });
-// STEP 61F: RELOAD LATEST SUPABASE DRAFT
+  
+// STEP 61K: CONFIRMED RELOAD OF LATEST DRAFT
 $('reloadConflictDraft').addEventListener('click', () =>
   run(async () => {
     if (!activeDraft) {
@@ -1861,24 +1862,62 @@ $('reloadConflictDraft').addEventListener('click', () =>
       throw Error('Latest draft contains invalid case data.');
     }
 
+    if (!Number.isInteger(latest.edit_revision)) {
+      throw Error('Latest draft revision is invalid.');
+    }
+
     const frame = $('caseEditorFrame');
 
     if (!frame.contentWindow) {
       throw Error('Case Builder is unavailable.');
     }
 
-    frame.contentWindow.postMessage({
-      type: 'emersion-load-draft',
-      caseData: latest.case_data
-    }, location.origin);
+    // Wait for the editor to confirm successful loading.
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        window.removeEventListener('message', onLoaded);
+
+        reject(Error(
+          'Case Builder did not confirm the reload. ' +
+          'Your revision was not updated.'
+        ));
+      }, 10000);
+
+      function onLoaded(event) {
+        if (
+          event.source !== frame.contentWindow ||
+          event.origin !== location.origin ||
+          event.data?.type !== 'emersion-draft-loaded'
+        ) {
+          return;
+        }
+
+        clearTimeout(timeout);
+        window.removeEventListener('message', onLoaded);
+
+        resolve();
+      }
+
+      window.addEventListener('message', onLoaded);
+
+      frame.contentWindow.postMessage({
+        type: 'emersion-load-draft',
+        caseData: latest.case_data
+      }, location.origin);
+    });
+
+    // Only update after confirmed loading.
+    if (!activeDraft || activeDraft.versionId !== versionId) {
+      throw Error('Active draft changed during reload.');
+    }
 
     activeDraft.revision = latest.edit_revision;
 
     resetWorkspaceDraftState();
-  clearRevisionConflict();
-    
+    clearRevisionConflict();
+
     say(
-      'Latest Supabase draft loaded. Revision ' +
+      'Latest Supabase draft loaded successfully. Revision ' +
       latest.edit_revision + '.'
     );
   })
