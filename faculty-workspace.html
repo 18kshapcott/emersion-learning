@@ -480,6 +480,43 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   Unsaved changes in Case Builder.
   Save your draft before leaving.
 </div>
+
+<!-- STEP 61: REVISION CONFLICT PANEL -->
+<div
+  id="revisionConflictPanel"
+  class="notice hidden"
+  role="alert"
+  aria-live="assertive"
+>
+  <h3>Revision Conflict Detected</h3>
+
+  <p>
+    Another faculty member has saved a newer version
+    of this case since you opened it.
+  </p>
+
+  <p>
+    Your unsaved changes are still in the Case Builder.
+    They have not been overwritten.
+  </p>
+
+  <div class="actions">
+    <button
+      type="button"
+      id="keepConflictEdits"
+    >
+      Keep Editing
+    </button>
+
+    <button
+      type="button"
+      id="reloadConflictDraft"
+      class="danger"
+    >
+      Reload Latest Draft
+    </button>
+  </div>
+</div>
     
     <iframe
       id="caseEditorFrame"
@@ -525,7 +562,28 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 // =====================================
 
 let workspaceDraftDirty = false;
+// STEP 61: REVISION CONFLICT STATE
+let revisionConflict = false;
 
+function showRevisionConflict() {
+  revisionConflict = true;
+
+  $('revisionConflictPanel').classList.remove('hidden');
+
+  workspaceDraftDirty = true;
+  updateWorkspaceDraftStatus();
+
+  $('revisionConflictPanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
+function clearRevisionConflict() {
+  revisionConflict = false;
+
+  $('revisionConflictPanel').classList.add('hidden');
+}
 function updateWorkspaceDraftStatus() {
   const indicator = $('workspaceDraftStatus');
 
@@ -1575,7 +1633,7 @@ function resetWorkspaceDraftState() {
 $('editorPanel').classList.remove('hidden');
 
 resetWorkspaceDraftState();
-
+clearRevisionConflict();
 const frame = $('caseEditorFrame');
 
 activeDraft = {
@@ -1724,19 +1782,108 @@ window.addEventListener('message', event => {
       say('Draft saved successfully. Revision ' + revision + '.');
 
     } catch (error) {
-      respond(false, null, error.message);
+  respond(false, null, error.message);
 
-      say(
-        'Save failed: ' + error.message +
-        ' If this is a revision conflict, ' +
-        'return to cases and reopen the draft.'
-      );
+  const message = String(error.message || '');
 
-    } finally {
+  const isRevisionConflict =
+    /revision|conflict|stale|concurrent/i.test(message);
+
+  if (isRevisionConflict) {
+    showRevisionConflict();
+
+    say(
+      'Revision conflict detected. Your unsaved edits ' +
+      'remain in the Case Builder.'
+    );
+  } else {
+    say('Save failed: ' + message);
+  }
+}
+    
+    finally {
       saveBusy = false;
     }
   });
+// STEP 61E: KEEP LOCAL EDITS
+$('keepConflictEdits').addEventListener('click', () => {
+  $('revisionConflictPanel').classList.add('hidden');
 
+  say(
+    'Your local edits are preserved. ' +
+    'They have not been saved to Supabase.'
+  );
+
+  $('editorPanel').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+});
+// STEP 61F: RELOAD LATEST SUPABASE DRAFT
+$('reloadConflictDraft').addEventListener('click', () =>
+  run(async () => {
+    if (!activeDraft) {
+      throw Error('No active draft is open.');
+    }
+
+    if (saveBusy) {
+      throw Error('Wait for the current save to finish.');
+    }
+
+    const confirmed = window.confirm(
+      'Reload the latest Supabase draft?\n\n' +
+      'Your current unsaved edits will be discarded.\n\n' +
+      'This cannot be undone.'
+    );
+
+    if (!confirmed) return;
+
+    const versionId = activeDraft.versionId;
+
+    const versions = await request(
+      '/rest/v1/case_versions?' +
+      'select=id,case_data,edit_revision' +
+      '&id=eq.' + encodeURIComponent(versionId) +
+      '&limit=1'
+    );
+
+    if (!Array.isArray(versions) || !versions.length) {
+      throw Error('Latest draft could not be retrieved.');
+    }
+
+    const latest = versions[0];
+
+    if (
+      !latest.case_data ||
+      typeof latest.case_data !== 'object' ||
+      Array.isArray(latest.case_data)
+    ) {
+      throw Error('Latest draft contains invalid case data.');
+    }
+
+    const frame = $('caseEditorFrame');
+
+    if (!frame.contentWindow) {
+      throw Error('Case Builder is unavailable.');
+    }
+
+    frame.contentWindow.postMessage({
+      type: 'emersion-load-draft',
+      caseData: latest.case_data
+    }, location.origin);
+
+    activeDraft.revision = latest.edit_revision;
+
+    clearRevisionConflict();
+    resetWorkspaceDraftState();
+
+    say(
+      'Latest Supabase draft loaded. Revision ' +
+      latest.edit_revision + '.'
+    );
+  })
+);
+  
 $('closeEditor').addEventListener('click', () => {
   if (!confirmDiscardChanges()) return;
 
@@ -1747,7 +1894,7 @@ $('closeEditor').addEventListener('click', () => {
   $('editorPanel').classList.add('hidden');
 
   resetWorkspaceDraftState();
-
+clearRevisionConflict();
   $('listTitle').scrollIntoView({
     block: 'start'
   });
@@ -1933,7 +2080,7 @@ $('logoutButton').addEventListener('click', () =>
       $('editorPanel').classList.add('hidden');
       $('createPanel').classList.add('hidden');
     resetWorkspaceDraftState();
-
+clearRevisionConflict();
       closeCopy();
 
       $('newCaseTitle').value = '';
