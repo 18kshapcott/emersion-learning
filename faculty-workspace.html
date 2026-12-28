@@ -1722,6 +1722,102 @@ function resetWorkspaceDraftState() {
     $('listTitle').scrollIntoView({block: 'start'});
   });
 
+async function openEditor(c) {
+  await loadMyCollaborations();
+
+  if (!canEditCase(c)) {
+    throw Error('You do not have permission to edit this case.');
+  }
+
+  const versions = await request(
+    '/rest/v1/case_versions?select=id,case_data,version_number,edit_revision&case_id=eq.' +
+    encodeURIComponent(c.id) +
+    '&status=eq.draft&order=version_number.desc&limit=1'
+  );
+
+  if (!Array.isArray(versions) || !versions.length) {
+    throw Error('No accessible draft found.');
+  }
+
+  const data = versions[0].case_data;
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw Error('Invalid case JSON.');
+  }
+
+  $('editorPanel').classList.remove('hidden');
+
+  resetWorkspaceDraftState();
+  clearRevisionConflict();
+
+  validatedDraft = null;
+  pendingValidation = null;
+
+  const frame = $('caseEditorFrame');
+
+  activeDraft = {
+    caseId: c.id,
+    versionId: versions[0].id,
+    revision: versions[0].edit_revision,
+    ownerId: c.owner_id
+  };
+
+  updatePublishingReview();
+
+  const payload = {
+    type: 'emersion-load-draft',
+    caseData: {
+      ...data,
+      displayTitle: data.displayTitle || c.title
+    }
+  };
+
+  const onReady = event => {
+    if (
+      event.source !== frame.contentWindow ||
+      (
+        location.protocol !== 'file:' &&
+        event.origin !== location.origin
+      )
+    ) {
+      return;
+    }
+
+    if (event.data?.type === 'emersion-editor-ready') {
+      frame.contentWindow.postMessage(
+        payload,
+        location.origin
+      );
+    }
+
+    if (event.data?.type === 'emersion-draft-loaded') {
+      say('Draft populated in Case Builder (not saved).');
+
+      window.removeEventListener('message', onReady);
+    }
+  };
+
+  window.addEventListener('message', onReady);
+
+  frame.onload = () => {
+    if (
+      frame.contentWindow &&
+      frame.contentDocument?.readyState === 'complete'
+    ) {
+      frame.contentWindow.postMessage(
+        payload,
+        location.origin
+      );
+    }
+  };
+
+  frame.src = 'faculty-editor-save-draft.html';
+
+  $('editorPanel').scrollIntoView({block: 'start'});
+
+  say('Case Builder opened. Changes are not saved yet.');
+}
+  
   // ==================================================
   // CASE BUILDER
   // ==================================================
