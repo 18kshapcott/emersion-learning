@@ -1593,10 +1593,10 @@ Facilitation guidance:
 <button
   id="validateAndSaveButton"
   type="button"
-  onclick="alert('Save Draft is not connected yet. Return to Faculty Workspace.')"
+  onclick="validateCurrentCase()"
   class="emersion-button emersion-button-faculty w-full"
 >
-  Validate and Save Case
+  Validate Case
 </button>
 
 <button
@@ -6333,6 +6333,46 @@ function validateCaseBeforeSave(
 
 }
 
+function validateCurrentCase() {
+    try {
+        // Collect the current case without saving it.
+        const caseData = collectCaseDraft();
+
+        // Run the existing Case Builder validation.
+        const validation = validateCaseBeforeSave(caseData);
+
+        // Display existing errors and warnings.
+        displayCaseValidation(validation);
+
+        // Provide immediate feedback.
+        if (validation.isValid) {
+            console.log(
+                "Case validation passed.",
+                validation.warnings.length,
+                "warnings."
+            );
+        } else {
+            console.warn(
+                "Case validation failed.",
+                validation.errors.length,
+                "errors."
+            );
+        }
+
+        return validation;
+
+    } catch (error) {
+        console.error("Case validation error:", error);
+
+        alert(
+            "Unable to validate this case: " +
+            error.message
+        );
+
+        return null;
+    }
+}
+  
 
 function displayCaseValidation(
   validation
