@@ -12462,15 +12462,29 @@ draftObserver.observe(editor, {
 });
 window.addEventListener('message', event => {
   if (event.source !== window.parent || (location.protocol !== 'file:' && event.origin !== location.origin)) return;
-  if (event.data?.type === 'emersion-request-validation') {
+if (event.data?.type === 'emersion-request-validation') {
+    const requestId = event.data.requestId;
+
     try {
-        const caseData = collectCaseDraft();
+        const caseData = event.data.caseData;
+
+        if (
+            !caseData ||
+            typeof caseData !== 'object' ||
+            Array.isArray(caseData)
+        ) {
+            throw new Error('Invalid saved case JSON.');
+        }
+
+        // Validate the exact JSON supplied by Faculty Workspace.
         const validation = validateCaseBeforeSave(caseData);
 
+        // Display the existing validation results.
         displayCaseValidation(validation);
 
         window.parent.postMessage({
             type: 'emersion-validation-result',
+            requestId,
             isValid: validation.isValid,
             errors: validation.errors,
             warnings: validation.warnings
@@ -12481,6 +12495,7 @@ window.addEventListener('message', event => {
 
         window.parent.postMessage({
             type: 'emersion-validation-result',
+            requestId,
             isValid: false,
             errors: [error.message],
             warnings: []
@@ -12488,6 +12503,7 @@ window.addEventListener('message', event => {
     }
 
     return;
+}
 }
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
