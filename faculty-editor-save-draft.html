@@ -12504,7 +12504,6 @@ if (event.data?.type === 'emersion-request-validation') {
 
     return;
 }
-}
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
