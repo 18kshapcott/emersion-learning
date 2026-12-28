@@ -2000,6 +2000,39 @@ window.addEventListener('message', event => {
     ' warning(s). Publishing is not enabled yet.'
   );
 });
+
+// =====================================
+// STEP 63J-14F: TRACK EDITOR CHANGES
+// =====================================
+window.addEventListener('message', event => {
+  const frame = $('caseEditorFrame');
+
+  // Accept notifications only from our Case Builder.
+  if (
+    event.source !== frame.contentWindow ||
+    event.origin !== location.origin ||
+    event.data?.type !== 'emersion-draft-status'
+  ) {
+    return;
+  }
+
+  if (!activeDraft) {
+    return;
+  }
+
+  workspaceDraftDirty = event.data.dirty === true;
+
+  updateWorkspaceDraftStatus();
+
+  // Any unsaved changes invalidate publishing validation.
+  if (workspaceDraftDirty) {
+    validatedDraft = null;
+    pendingValidation = null;
+  }
+
+  updatePublishingReview();
+});
+  
 // STEP 61E: KEEP LOCAL EDITS
 $('keepConflictEdits').addEventListener('click', () => {
   $('revisionConflictPanel').classList.add('hidden');
