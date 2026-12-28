@@ -1820,6 +1820,7 @@ $('validateForPublishingButton').addEventListener(
  // =====================================
 // STEP 63J-13B: SAVED DRAFT VALIDATION
 // =====================================
+// STEP 63J-13B: SAVED DRAFT VALIDATION
 window.addEventListener('message', event => {
   const frame = $('caseEditorFrame');
 
@@ -1833,7 +1834,6 @@ window.addEventListener('message', event => {
 
   const result = event.data;
 
-  // Ignore unexpected or outdated validation responses.
   if (
     !pendingValidation ||
     !activeDraft ||
@@ -1843,7 +1843,6 @@ window.addEventListener('message', event => {
     return;
   }
 
-  // Verify that the same saved revision is still open.
   if (
     pendingValidation.caseId !== activeDraft.caseId ||
     pendingValidation.versionId !== activeDraft.versionId ||
@@ -1854,14 +1853,10 @@ window.addEventListener('message', event => {
     validatedDraft = null;
     pendingValidation = null;
 
-    say(
-      'Draft changed during validation. Please validate again.'
-    );
-
+    say('Draft changed during validation. Please validate again.');
     return;
   }
 
-  // Reject validation errors or malformed responses.
   if (
     result.isValid !== true ||
     !Array.isArray(result.errors) ||
@@ -1871,14 +1866,10 @@ window.addEventListener('message', event => {
     validatedDraft = null;
     pendingValidation = null;
 
-    say(
-      'Validation found errors. Correct them before publishing.'
-    );
-
+    say('Validation found errors. Correct them before publishing.');
     return;
   }
 
-  // Record the successfully validated saved revision.
   validatedDraft = {
     caseId: activeDraft.caseId,
     versionId: activeDraft.versionId,
@@ -2002,10 +1993,11 @@ $('reloadConflictDraft').addEventListener('click', () =>
       throw Error('Active draft changed during reload.');
     }
 
-    activeDraft.revision = latest.edit_revision;
-
-    resetWorkspaceDraftState();
-    clearRevisionConflict();
+activeDraft.revision = latest.edit_revision;
+validatedDraft = null;
+pendingValidation = null;
+resetWorkspaceDraftState();
+clearRevisionConflict();
 
     say(
       'Latest Supabase draft loaded successfully. Revision ' +
