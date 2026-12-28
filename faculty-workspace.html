@@ -1302,16 +1302,47 @@ const chosen = rows.filter(c => {
     $('listTitle').textContent =
       view === 'mine' ? 'My Cases' : 'Shared With Me';
 
-    for (const c of chosen) {
+const sortedCases = [...chosen].sort((a, b) => {
+
+  const statusOrder = {
+    published: 0,
+    draft: 1
+  };
+
+  const aOrder = statusOrder[a.status] ?? 2;
+  const bOrder = statusOrder[b.status] ?? 2;
+
+  if (aOrder !== bOrder) {
+    return aOrder - bOrder;
+  }
+
+  return String(a.title || '').localeCompare(
+    String(b.title || '')
+  );
+
+});
+
+for (const c of sortedCases) {
+
       const owned = c.owner_id === user.id;
       const role = owned
         ? 'owner'
         : myCollaborations.get(c.id);
 
-      const card = make('article', undefined, 'card');
+const card = document.createElement('details');
+card.className = 'card';
+
+const summary = document.createElement('summary');
+summary.style.cursor = 'pointer';
+summary.style.fontWeight = '600';
+summary.style.fontSize = '1rem';
+summary.style.padding = '6px 0';
+
+summary.textContent = c.title || 'Untitled case';
+
+card.appendChild(summary);
 
       card.append(
-        make('h3', c.title || 'Untitled case'),
         make('p', 'Status: ' + c.status),
         make('p', owned
           ? 'Owned by you'
