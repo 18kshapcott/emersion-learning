@@ -1640,130 +1640,90 @@ async function requestPublishingValidation() {
 
   validatedDraft = null;
 
-  pendingValidation = {
+  // Capture the exact draft identity before requesting data.
+  const draft = {
     caseId: activeDraft.caseId,
     versionId: activeDraft.versionId,
     revision: activeDraft.revision
   };
 
-  frame.contentWindow.postMessage(
-    { type: 'emersion-request-validation' },
-    location.origin
-  );
+  const requestId = crypto.randomUUID();
 
-  say('Checking case validation...');
-}
-  async function openEditor(c) {
-    await loadMyCollaborations();
+  pendingValidation = {
+    ...draft,
+    requestId
+  };
 
-    if (!canEditCase(c)) {
-      throw Error('You do not have permission to edit this case.');
-    }
+  try {
+    say('Retrieving saved case for validation...');
 
     const versions = await request(
-      '/rest/v1/case_versions?select=id,case_data,version_number,edit_revision&case_id=eq.' +
-      encodeURIComponent(c.id) +
-      '&status=eq.draft&order=version_number.desc&limit=1'
+      '/rest/v1/case_versions' +
+      '?select=id,case_id,case_data,edit_revision,status' +
+      '&id=eq.' + encodeURIComponent(draft.versionId) +
+      '&case_id=eq.' + encodeURIComponent(draft.caseId) +
+      '&status=eq.draft'
     );
 
-    if (!Array.isArray(versions) || !versions.length) {
-      throw Error('No accessible draft found.');
+    // Reject an outdated or superseded request.
+    if (
+      pendingValidation?.requestId !== requestId ||
+      !activeDraft ||
+      activeDraft.caseId !== draft.caseId ||
+      activeDraft.versionId !== draft.versionId ||
+      activeDraft.revision !== draft.revision ||
+      workspaceDraftDirty ||
+      saveBusy
+    ) {
+      throw Error(
+        'Draft changed during validation. Please try again.'
+      );
     }
 
-    const data = versions[0].case_data;
-
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw Error('Invalid case JSON.');
+    if (!Array.isArray(versions) || versions.length !== 1) {
+      throw Error('Saved draft could not be retrieved.');
     }
 
-$('editorPanel').classList.remove('hidden');
+    const saved = versions[0];
 
-resetWorkspaceDraftState();
-clearRevisionConflict();
-const frame = $('caseEditorFrame');
+    if (saved.edit_revision !== draft.revision) {
+      throw Error(
+        'Saved revision has changed. Reload before validating.'
+      );
+    }
 
-activeDraft = {
-  caseId: c.id,
-  versionId: versions[0].id,
-  revision: versions[0].edit_revision
-};
+    if (
+      !saved.case_data ||
+      typeof saved.case_data !== 'object' ||
+      Array.isArray(saved.case_data)
+    ) {
+      throw Error('Invalid saved case JSON.');
+    }
 
-    const payload = {
-      type: 'emersion-load-draft',
-      caseData: {
-        ...data,
-        displayTitle: data.displayTitle || c.title
-      }
-    };
+    // Validate the JSON retrieved directly from Supabase.
+    frame.contentWindow.postMessage(
+      {
+        type: 'emersion-request-validation',
+        requestId,
+        caseData: saved.case_data
+      },
+      location.origin
+    );
 
-    const onReady = event => {
-      if (
-        event.source !== frame.contentWindow ||
-        (
-          location.protocol !== 'file:' &&
-          event.origin !== location.origin
-        )
-      ) {
-        return;
-      }
+    say(
+      'Validating saved revision ' +
+      draft.revision +
+      '...'
+    );
 
-      if (event.data?.type === 'emersion-editor-ready') {
-        frame.contentWindow.postMessage(
-          payload,
-          location.origin
-        );
-      }
-
-      if (event.data?.type === 'emersion-draft-loaded') {
-        say('Draft populated in Case Builder (not saved).');
-
-        window.removeEventListener('message', onReady);
-      }
-    };
-
-    window.addEventListener('message', onReady);
-
-    frame.onload = () => {
-      if (
-        frame.contentWindow &&
-        frame.contentDocument?.readyState === 'complete'
-      ) {
-        frame.contentWindow.postMessage(
-          payload,
-          location.origin
-        );
-      }
-    };
-
-    frame.src = 'faculty-editor-save-draft.html';
-
-    $('editorPanel').scrollIntoView({block: 'start'});
-
-    say('Case Builder opened. Changes are not saved yet.');
+  } catch (error) {
+    if (pendingValidation?.requestId === requestId) {
+      pendingValidation = null;
+      validatedDraft = null;
+      say('Validation stopped: ' + error.message);
+    }
   }
-
-// =====================================
-// STEP 60I: RECEIVE EDITOR CHANGE STATUS
-// =====================================
-
-window.addEventListener('message', event => {
-  const frame = $('caseEditorFrame');
-
-  if (
-    event.source !== frame.contentWindow ||
-    event.origin !== location.origin ||
-    !activeDraft
-  ) {
-    return;
-  }
-
-  if (event.data?.type === 'emersion-draft-status') {
-    workspaceDraftDirty =
-      event.data.dirty === true;
-
-    updateWorkspaceDraftStatus();
-  }
-});
+}
   
   window.addEventListener('message', async event => {
     const frame = $('caseEditorFrame');
