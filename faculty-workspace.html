@@ -750,6 +750,474 @@ function resetWorkspaceDraftState() {
     });
   }
 
+// =====================================
+// STEP 62T: LEGACY CASE VALIDATION
+// Temporary migration utility
+// =====================================
+
+let validatedLegacyCases = null;
+
+const legacyFileInput = $('legacyCaseFile');
+const legacyStatus = $('legacyMigrationStatus');
+const legacyResults = $('legacyMigrationResults');
+const legacyImportButton = $('importLegacyCases');
+
+// Import remains unavailable until separately implemented.
+legacyImportButton.disabled = true;
+
+function resetLegacyValidation() {
+  validatedLegacyCases = null;
+  legacyImportButton.disabled = true;
+  legacyResults.replaceChildren();
+  legacyStatus.textContent =
+    'Select a JSON file and click Validate Cases.';
+}
+
+legacyFileInput.addEventListener(
+  'change',
+  resetLegacyValidation
+);
+
+$('validateLegacyCases').addEventListener(
+  'click',
+  async () => {
+
+    resetLegacyValidation();
+
+    if (!token || !user) {
+      legacyStatus.textContent =
+        'Please sign in before validating cases.';
+      return;
+    }
+
+    const file = legacyFileInput.files?.[0];
+
+    if (!file) {
+      legacyStatus.textContent =
+        'Please select your combined JSON file.';
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      legacyStatus.textContent =
+        'Please select a .json file.';
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const cases = JSON.parse(text);
+
+      if (!Array.isArray(cases)) {
+        throw Error(
+          'The JSON must contain an array of cases.'
+        );
+      }
+
+      if (cases.length !== 26) {
+        throw Error(
+          'Expected 26 cases, but found ' +
+          cases.length + '.'
+        );
+      }
+
+      const ids = new Set();
+      const titles = new Map();
+      const errors = [];
+
+      cases.forEach((c, index) => {
+
+        const number = index + 1;
+
+        if (
+          !c ||
+          typeof c !== 'object' ||
+          Array.isArray(c)
+        ) {
+          errors.push(
+            'Case ' + number +
+            ': Invalid case object.'
+          );
+          return;
+        }
+
+        const title =
+          typeof c.displayTitle === 'string'
+            ? c.displayTitle.trim()
+            : '';
+
+        if (!title) {
+          errors.push(
+            'Case ' + number +
+            ': Missing displayTitle.'
+          );
+        }
+
+        if (
+          typeof c.id !== 'string' ||
+          !c.id.trim()
+        ) {
+          errors.push(
+            'Case ' + number +
+            ': Missing case identifier.'
+          );
+        } else {
+
+          if (ids.has(c.id)) {
+            errors.push(
+              'Case ' + number +
+              ': Duplicate ID ' + c.id
+            );
+          }
+
+          ids.add(c.id);
+        }
+
+        if (title) {
+          titles.set(
+            title,
+            (titles.get(title) || 0) + 1
+          );
+        }
+
+      });
+
+      if (errors.length) {
+        throw Error(errors.join('\n'));
+      }
+
+      validatedLegacyCases = cases;
+
+      const repeatedTitles = [...titles.entries()]
+        .filter(([, count]) => count > 1);
+
+      const summary = document.createElement('p');
+
+      summary.textContent =
+        'Validation passed: ' +
+        cases.length +
+        ' cases, ' +
+        ids.size +
+        ' unique identifiers.';
+
+      legacyResults.append(summary);
+
+      if (repeatedTitles.length) {
+
+        const warning = document.createElement('p');
+
+        warning.textContent =
+          'Repeated titles: ' +
+          repeatedTitles.map(
+            ([title, count]) =>
+              title + ' (' + count + ')'
+          ).join(', ');
+
+        legacyResults.append(warning);
+      }
+
+      const list = document.createElement('ol');
+
+      cases.forEach(c => {
+
+        const item = document.createElement('li');
+
+        item.textContent =
+          c.displayTitle + ' | ID: ' + c.id;
+
+        list.append(item);
+
+      });
+
+      legacyResults.append(list);
+
+      legacyStatus.textContent =
+        'Validation complete. No cases imported. ' +
+        'Database changes: 0.';
+
+      // Import stays disabled until Step 62U.
+      legacyImportButton.disabled = true;
+
+    } catch (error) {
+
+      validatedLegacyCases = null;
+
+      legacyStatus.textContent =
+        'Validation failed: ' + error.message;
+
+      legacyImportButton.disabled = true;
+    }
+  }
+);
+
+// =====================================
+// STEP 62U: ONE-TIME LEGACY CASE IMPORT
+// =====================================
+
+let legacyImportRunning = false;
+
+async function getExistingLegacyIds() {
+
+  if (!token || !user) {
+    throw Error('Faculty authentication required.');
+  }
+
+  // Retrieve cases owned by the signed-in faculty member.
+  const ownedCases = await request(
+    '/rest/v1/cases?' +
+    'select=id&owner_id=eq.' +
+    encodeURIComponent(user.id) +
+    '&limit=1000'
+  );
+
+  if (!Array.isArray(ownedCases)) {
+    throw Error('Could not retrieve owned cases.');
+  }
+
+  if (ownedCases.length === 1000) {
+    throw Error(
+      'Case listing reached its safety limit. ' +
+      'Import stopped.'
+    );
+  }
+
+  const ownedIds = new Set(
+    ownedCases.map(c => c.id)
+  );
+
+  // Read accessible draft versions.
+  const versions = await request(
+    '/rest/v1/case_versions?' +
+    'select=case_id,case_data' +
+    '&status=eq.draft&limit=1000'
+  );
+
+  if (!Array.isArray(versions)) {
+    throw Error('Could not retrieve existing drafts.');
+  }
+
+  if (versions.length === 1000) {
+    throw Error(
+      'Draft listing reached its safety limit. ' +
+      'Import stopped.'
+    );
+  }
+
+  const existingIds = new Set();
+
+  for (const version of versions) {
+
+    if (!ownedIds.has(version.case_id)) {
+      continue;
+    }
+
+    const originalId = version.case_data?.id;
+
+    if (
+      typeof originalId === 'string' &&
+      originalId.trim()
+    ) {
+      existingIds.add(originalId.trim());
+    }
+  }
+
+  return existingIds;
+}
+
+
+// =====================================
+// IMPORT BUTTON
+// =====================================
+
+$('importLegacyCases').addEventListener(
+  'click',
+  async () => {
+
+    if (legacyImportRunning) return;
+
+    if (
+      !Array.isArray(validatedLegacyCases) ||
+      validatedLegacyCases.length !== 26
+    ) {
+      legacyStatus.textContent =
+        'Validate all 26 cases before importing.';
+      return;
+    }
+
+    if (!token || !user) {
+      legacyStatus.textContent =
+        'Please sign in before importing.';
+      return;
+    }
+
+    if (saveBusy || busy) {
+      legacyStatus.textContent =
+        'Finish the current operation before importing.';
+      return;
+    }
+
+    if (activeDraft) {
+      legacyStatus.textContent =
+        'Close Case Builder before importing.';
+      return;
+    }
+
+    const confirmed = window.confirm(
+      'Import legacy EMeRsion cases?\n\n' +
+      'This will create unpublished drafts ' +
+      'owned by your current faculty account.\n\n' +
+      'Existing cases will not be modified.\n\n' +
+      'Continue?'
+    );
+
+    if (!confirmed) return;
+
+    legacyImportRunning = true;
+
+    const importButton = $('importLegacyCases');
+    const validateButton = $('validateLegacyCases');
+
+    importButton.disabled = true;
+    validateButton.disabled = true;
+    legacyFileInput.disabled = true;
+
+    let imported = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    legacyResults.replaceChildren();
+
+    function addImportResult(text) {
+      const row = document.createElement('p');
+      row.textContent = text;
+      legacyResults.append(row);
+    }
+
+    try {
+
+      const importingUserId = user.id;
+
+      // Preflight duplicate detection.
+      const existingIds =
+        await getExistingLegacyIds();
+
+      addImportResult(
+        'Existing legacy identifiers found: ' +
+        existingIds.size
+      );
+
+      for (
+        let i = 0;
+        i < validatedLegacyCases.length;
+        i++
+      ) {
+
+        if (
+          !token ||
+          !user ||
+          user.id !== importingUserId
+        ) {
+          throw Error(
+            'Faculty session changed during import.'
+          );
+        }
+
+        const caseData = validatedLegacyCases[i];
+
+        const originalId = caseData.id.trim();
+        const title = caseData.displayTitle.trim();
+
+        legacyStatus.textContent =
+          'Processing case ' +
+          (i + 1) +
+          ' of 26: ' +
+          title;
+
+        // Skip cases already present in Supabase.
+        if (existingIds.has(originalId)) {
+
+          skipped++;
+
+          addImportResult(
+            'SKIPPED: ' + title +
+            ' (already exists)'
+          );
+
+          continue;
+        }
+
+        // Create the unpublished draft.
+        // This operation writes to Supabase.
+        const result = await rpc(
+          'create_case_draft',
+          {
+            p_title: title,
+            p_case_data: caseData
+          }
+        );
+
+        if (
+          !Array.isArray(result) ||
+          result.length !== 1 ||
+          !result[0].new_case_id ||
+          !result[0].new_draft_version_id
+        ) {
+          throw Error(
+            'Unexpected creation response for ' +
+            title +
+            '. Check Supabase before retrying.'
+          );
+        }
+
+        imported++;
+
+        existingIds.add(originalId);
+
+        addImportResult(
+          'IMPORTED: ' +
+          title +
+          ' | Case ID: ' +
+          result[0].new_case_id
+        );
+
+      }
+
+      legacyStatus.textContent =
+        'Migration finished. ' +
+        'Imported: ' + imported +
+        ', Skipped: ' + skipped +
+        ', Failed: ' + failed + '.';
+
+    } catch (error) {
+
+      failed++;
+
+      legacyStatus.textContent =
+        'Migration stopped. ' +
+        'Imported: ' + imported +
+        ', Skipped: ' + skipped +
+        '. Error: ' + error.message;
+
+      addImportResult(
+        'STOPPED: ' + error.message
+      );
+
+    } finally {
+
+      legacyImportRunning = false;
+
+      validateButton.disabled = false;
+      legacyFileInput.disabled = false;
+
+      // Keep the import button unavailable until
+      // the user deliberately validates again.
+      validatedLegacyCases = null;
+      importButton.disabled = true;
+
+    }
+  }
+);
+  
   async function run(fn) {
     if (busy) return;
 
