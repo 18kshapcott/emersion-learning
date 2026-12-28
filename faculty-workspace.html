@@ -557,6 +557,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   let activeDraft = null;
   let validatedDraft = null;
+  let pendingValidation = null;
   let saveBusy = false;
   // =====================================
 // STEP 60: UNSAVED CHANGES PROTECTION
@@ -1779,6 +1780,7 @@ window.addEventListener('message', event => {
 
       activeDraft.revision = revision;
 validatedDraft = null;
+      pendingValidation = null;
       respond(true, revision);
 
       say('Draft saved successfully. Revision ' + revision + '.');
@@ -1807,6 +1809,62 @@ validatedDraft = null;
       saveBusy = false;
     }
   });
+  window.addEventListener('message', event => {
+  const frame = $('caseEditorFrame');
+
+  if (
+    event.source !== frame.contentWindow ||
+    event.origin !== location.origin ||
+    event.data?.type !== 'emersion-validation-result'
+  ) {
+    return;
+  }
+
+  if (!pendingValidation || !activeDraft) {
+    return;
+  }
+
+  const result = event.data;
+
+  if (!result.isValid) {
+    validatedDraft = null;
+    pendingValidation = null;
+
+    say(
+      'Validation found errors. Correct them before publishing.'
+    );
+    return;
+  }
+
+  if (
+    pendingValidation.caseId !== activeDraft.caseId ||
+    pendingValidation.versionId !== activeDraft.versionId ||
+    pendingValidation.revision !== activeDraft.revision
+  ) {
+    validatedDraft = null;
+    pendingValidation = null;
+
+    say('Draft changed during validation. Please validate again.');
+    return;
+  }
+
+  validatedDraft = {
+    caseId: activeDraft.caseId,
+    versionId: activeDraft.versionId,
+    revision: activeDraft.revision,
+    warnings: Array.isArray(result.warnings)
+      ? result.warnings
+      : []
+  };
+
+  pendingValidation = null;
+
+  say(
+    'Case validation passed for revision ' +
+    activeDraft.revision +
+    '. Publishing is not enabled yet.'
+  );
+});
 // STEP 61E: KEEP LOCAL EDITS
 $('keepConflictEdits').addEventListener('click', () => {
   $('revisionConflictPanel').classList.add('hidden');
@@ -1937,6 +1995,7 @@ $('closeEditor').addEventListener('click', () => {
   resetWorkspaceDraftState();
 clearRevisionConflict();
   validatedDraft = null;
+  pendingValidation = null;
   $('listTitle').scrollIntoView({
     block: 'start'
   });
