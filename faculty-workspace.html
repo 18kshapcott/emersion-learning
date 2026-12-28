@@ -566,8 +566,9 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   </div>
 
   <p class="muted">
-    Publishing is not enabled yet.
-    Only the case owner will be permitted to publish.
+Only the case owner can publish.
+Publishing creates a separate snapshot while preserving
+the editable draft.
   </p>
 </section>
     <iframe
@@ -635,8 +636,23 @@ panel.classList.toggle('hidden', !isOwner);
   warningsList.replaceChildren();
   warningsPanel.classList.add('hidden');
 
-  // Publishing remains disabled during Step 63J-14.
-  publishButton.disabled = true;
+// Enable publishing only when every requirement is satisfied.
+publishButton.disabled = !(
+  isOwner &&
+  !busy &&
+  !saveBusy &&
+  !workspaceDraftDirty &&
+  !revisionConflict &&
+  !pendingValidation &&
+  validatedDraft &&
+  validatedDraft.caseId === activeDraft.caseId &&
+  validatedDraft.versionId === activeDraft.versionId &&
+  validatedDraft.revision === activeDraft.revision &&
+  (
+    validatedDraft.warnings.length === 0 ||
+    publishingWarningsAcknowledged
+  )
+);
 
   if (!activeDraft) {
     checkbox.checked = false;
@@ -2046,12 +2062,105 @@ $('validateForPublishingButton').addEventListener(
   requestPublishingValidation
 );
 
+// =====================================
+// STEP 63J-20: OWNER-CONTROLLED PUBLISHING
+// =====================================
+$('publishCaseButton').addEventListener('click', () =>
+  run(async () => {
+    if (!token || !user || !activeDraft) {
+      throw Error('Sign in and open a draft first.');
+    }
+
+    if (activeDraft.ownerId !== user.id) {
+      throw Error('Only the case owner may publish.');
+    }
+
+    if (
+      saveBusy ||
+      workspaceDraftDirty ||
+      revisionConflict ||
+      pendingValidation
+    ) {
+      throw Error(
+        'Save and validate the latest draft before publishing.'
+      );
+    }
+
+    if (
+      !validatedDraft ||
+      validatedDraft.caseId !== activeDraft.caseId ||
+      validatedDraft.versionId !== activeDraft.versionId ||
+      validatedDraft.revision !== activeDraft.revision
+    ) {
+      throw Error(
+        'The current saved revision has not passed validation.'
+      );
+    }
+
+    if (
+      validatedDraft.warnings.length > 0 &&
+      !publishingWarningsAcknowledged
+    ) {
+      throw Error(
+        'Review and acknowledge publishing warnings first.'
+      );
+    }
+
+    const draft = {
+      caseId: activeDraft.caseId,
+      versionId: activeDraft.versionId,
+      revision: activeDraft.revision
+    };
+
+    const confirmed = window.confirm(
+      'Publish this case?\n\n' +
+      'A published snapshot of revision ' +
+      draft.revision +
+      ' will be created.\n\n' +
+      'Your editable draft will be preserved.'
+    );
+
+    if (!confirmed) return;
+
+    const publishedVersionId = await rpc(
+      'publish_case_version',
+      {
+        p_case_id: draft.caseId,
+        p_draft_version_id: draft.versionId,
+        p_expected_revision: draft.revision
+      }
+    );
+
+    if (
+      typeof publishedVersionId !== 'string' ||
+      !publishedVersionId
+    ) {
+      throw Error(
+        'Unexpected publishing response. Check Supabase before retrying.'
+      );
+    }
+
+    validatedDraft = null;
+    pendingValidation = null;
+    publishingWarningsAcknowledged = false;
+
+    updatePublishingReview();
+
+    await loadCases();
+
+    say(
+      'Case published successfully. Published version: ' +
+      publishedVersionId
+    );
+  })
+);
+  
 $('acknowledgePublishingWarnings').addEventListener(
   'change',
   event => {
     publishingWarningsAcknowledged =
       event.target.checked === true;
-
+updatePublishingReview();
     say(
       publishingWarningsAcknowledged
         ? 'Publishing warnings acknowledged.'
