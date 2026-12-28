@@ -12527,5 +12527,23 @@ try {
 }
   catch(error) { console.error('Draft load failed:',error); alert('Draft could not be loaded: '+error.message); }
 });
+
+// =====================================
+// WORKSPACE SAVE BUTTON BRIDGE
+// =====================================
+
+window.addEventListener('message', (event) => {
+
+  // Only accept messages from our Faculty Workspace.
+  if (event.origin !== window.location.origin) return;
+  if (event.source !== window.parent) return;
+
+  if (event.data?.type !== 'emersion-request-save') return;
+
+  // Use the existing Case Builder saving function.
+  sendDraftToWorkspace();
+
+});
+  
 </script></body>
 </html>
