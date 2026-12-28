@@ -10164,6 +10164,13 @@ const queryCount = sessionData.queries?.length || 0;
 let queryStyle = "focused";
 if (queryCount > 20) queryStyle = "shotgun";
 else if (queryCount > 12) queryStyle = "moderate";
+// Load published learner cases from Supabase.
+loadCasesFromServer();
+
+// Enable Enter-key queries.
+enableQueryEnterKey();
+
+</script>
 
 </main>
 
