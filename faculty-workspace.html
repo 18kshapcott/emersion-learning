@@ -1637,9 +1637,10 @@ clearRevisionConflict();
 const frame = $('caseEditorFrame');
 
 activeDraft = {
-      versionId: versions[0].id,
-      revision: versions[0].edit_revision
-    };
+  caseId: c.id,
+  versionId: versions[0].id,
+  revision: versions[0].edit_revision
+};
 
     const payload = {
       type: 'emersion-load-draft',
