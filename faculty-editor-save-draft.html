@@ -12462,6 +12462,33 @@ draftObserver.observe(editor, {
 });
 window.addEventListener('message', event => {
   if (event.source !== window.parent || (location.protocol !== 'file:' && event.origin !== location.origin)) return;
+  if (event.data?.type === 'emersion-request-validation') {
+    try {
+        const caseData = collectCaseDraft();
+        const validation = validateCaseBeforeSave(caseData);
+
+        displayCaseValidation(validation);
+
+        window.parent.postMessage({
+            type: 'emersion-validation-result',
+            isValid: validation.isValid,
+            errors: validation.errors,
+            warnings: validation.warnings
+        }, window.location.origin);
+
+    } catch (error) {
+        console.error('Publishing validation failed:', error);
+
+        window.parent.postMessage({
+            type: 'emersion-validation-result',
+            isValid: false,
+            errors: [error.message],
+            warnings: []
+        }, window.location.origin);
+    }
+
+    return;
+}
   if (event.data?.type !== 'emersion-load-draft') return;
   const d=event.data.caseData;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
