@@ -2978,6 +2978,24 @@ document.getElementById(
 
 function handleQuery() {
   const input = normalize(document.getElementById("userQuery").value);
+  // =====================================
+// TRACK VITAL-SIGN REQUESTS
+// =====================================
+
+if (
+  /\b(vitals?|vital signs?|blood pressure|bp|heart rate|pulse|temperature|spo2|oxygen saturation)\b/.test(input)
+) {
+  if (
+    currentCase &&
+    currentCase.physicalExam
+  ) {
+    sessionData.requestedElements.add("vitals");
+
+    console.log(
+      "Critical element collected: vitals"
+    );
+  }
+}
   let response = "";
 
 if (
