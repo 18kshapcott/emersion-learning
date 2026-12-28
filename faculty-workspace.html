@@ -2105,6 +2105,35 @@ validatedDraft = null;
       saveBusy = false;
     }
   });
+
+// =====================================
+// SAVE DRAFT FROM FACULTY WORKSPACE
+// =====================================
+
+$('workspaceSaveDraftButton').addEventListener('click', () => {
+
+  if (!activeDraft || !activeDraft.versionId) {
+    alert('Please open a draft before saving.');
+    return;
+  }
+
+  const editor = document.querySelector('#editorPanel iframe');
+
+  if (!editor || !editor.contentWindow) {
+    alert('The Case Builder is not ready.');
+    return;
+  }
+
+  editor.contentWindow.postMessage(
+    {
+      type: 'emersion-request-save'
+    },
+    window.location.origin
+  );
+
+});
+
+  
 $('validateForPublishingButton').addEventListener(
   'click',
   requestPublishingValidation
