@@ -624,7 +624,13 @@ let publishingWarningsAcknowledged = false;
     return;
   }
 
-  panel.classList.toggle('hidden', !activeDraft);
+const isOwner = Boolean(
+  activeDraft &&
+  user &&
+  activeDraft.ownerId === user.id
+);
+
+panel.classList.toggle('hidden', !isOwner);
 
   warningsList.replaceChildren();
   warningsPanel.classList.add('hidden');
@@ -2290,6 +2296,9 @@ $('closeEditor').addEventListener('click', () => {
 clearRevisionConflict();
   validatedDraft = null;
   pendingValidation = null;
+  publishingWarningsAcknowledged = false;
+
+updatePublishingReview();
   $('listTitle').scrollIntoView({
     block: 'start'
   });
@@ -2470,6 +2479,11 @@ $('logoutButton').addEventListener('click', () =>
       $('draftPreview').classList.add('hidden');
 
       activeDraft = null;
+validatedDraft = null;
+pendingValidation = null;
+publishingWarningsAcknowledged = false;
+
+updatePublishingReview();
 
       $('caseEditorFrame').src = 'about:blank';
       $('editorPanel').classList.add('hidden');
