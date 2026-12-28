@@ -2324,29 +2324,6 @@ firstInteraction: false,
 const fuzzyMatch = (str, keywords) =>
   keywords.some(k => str.includes(k));
 
-function cloneCase() {
-
-  const id = document.getElementById("caseSelect").value;
-  const original = cases.find(c => c.id == id);
-
-  if (!original) {
-    alert("No case selected");
-    return;
-  }
-
-  // ✅ Deep copy
-  const clone = JSON.parse(JSON.stringify(original));
-
-  clone.id = cases.length + 1;
-  clone.displayTitle = clone.displayTitle + " (Copy)";
-
-  // ✅ Load into builder
-  loadCaseIntoBuilder(clone);
-
-  document.getElementById("facultySection").classList.remove("hidden");
-
-  alert("✅ Case cloned! Edit and save.");
-};
 
 async function loadCasesFromServer() {
   console.log("Loading published cases from Supabase...");
@@ -8915,13 +8892,6 @@ fetch(
 
 });
 }
-  
-function clearCases() {
-  if (confirm("Are you sure? This deletes all saved cases.")) {
-    localStorage.removeItem("cases");
-    location.reload();
-  }
-}
 
 function setAIGenerationStatus(
   type,
@@ -10784,90 +10754,6 @@ cleaned = cleaned.replace(
 );
 
 return cleaned.trim();
-}
-  
-function pasteCaseJSON() {
-
-  const rawText =
-    document.getElementById("pasteJSON").value;
-
-  if (!rawText || !rawText.trim()) {
-    alert("Paste JSON first");
-    return;
-  }
-
-  let obj;
-
-  try {
-
-    let cleaned = cleanAIJson(rawText);
-
-    console.log("Cleaned AI JSON:", cleaned);
-
-    obj = JSON.parse(cleaned);
-
-  } catch (e) {
-
-    alert(
-      "❌ The AI response could not be imported as JSON.\n\n" +
-      "The importer removed HTML entities, line prefixes, Markdown fences, " +
-      "and text outside the JSON object. Open the browser console for the exact error."
-    );
-
-    console.error(
-      "AI JSON import error:",
-      e
-    );
-
-    return;
-  }
-  
-if (!Array.isArray(obj.tags)) {
-  obj.tags = [];
-}
-
-obj.tags = obj.tags
-  .map(tag => String(tag).trim())
-  .filter(Boolean);
-  
-  // ✅ Assign ID
-  obj.id = cases.length + 1;
-
-  // ✅ Normalize labs (lowercase keys)
-  if (obj.labs) {
-    const normalizedLabs = {};
-    Object.entries(obj.labs).forEach(([k, v]) => {
-      normalizedLabs[k.toLowerCase()] = v;
-    });
-    obj.labs = normalizedLabs;
-  }
-
-  // ✅ Ensure diagnoses exist (BACKWARD COMPATIBILITY)
-  if (!obj.diagnoses && obj.problems) {
-    const primary = obj.problems.find(p => p.type === "primary");
-    if (primary) {
-      obj.diagnoses = (primary.acceptableAnswers || []).map(a =>
-        a.toLowerCase().trim()
-      );
-    }
-  }
-
-  // ✅ Normalize acceptable answers
-  if (obj.problems) {
-    obj.problems.forEach(p => {
-      p.acceptableAnswers = (p.acceptableAnswers || []).map(a =>
-        a.toLowerCase().trim()
-      );
-    });
-  }
-
-  cases.push(obj);
-  localStorage.setItem("cases", JSON.stringify(cases));
-
-  init();
-  loadCaseIntoBuilder(obj);
-
-  alert("✅ AI case loaded and ready to edit!");
 }
 
 function openDashboard() {
