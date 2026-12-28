@@ -811,27 +811,39 @@ function resetWorkspaceDraftState() {
     });
   }
 
-  async function run(fn) {
-    if (busy) return;
+async function run(fn) {
+  if (busy) return;
 
-    busy = true;
+  busy = true;
 
-    for (const b of document.querySelectorAll('button')) {
-      b.disabled = true;
-    }
+  // Remember which buttons were enabled before this operation.
+  const enabledButtons = Array.from(
+    document.querySelectorAll('button')
+  ).filter(button => !button.disabled);
 
-    try {
-      await fn();
-    } catch (error) {
-      say('Error: ' + error.message);
-    } finally {
-      busy = false;
+  // Temporarily disable only previously enabled buttons.
+  enabledButtons.forEach(button => {
+    button.disabled = true;
+  });
 
-      for (const b of document.querySelectorAll('button')) {
-        b.disabled = false;
+  try {
+    await fn();
+  } catch (error) {
+    say('Error: ' + error.message);
+  } finally {
+    busy = false;
+
+    // Restore only buttons that were enabled originally.
+    enabledButtons.forEach(button => {
+      if (button.isConnected) {
+        button.disabled = false;
       }
-    }
+    });
+
+    // Reapply publishing restrictions.
+    updatePublishingReview();
   }
+}
 
   // ==================================================
   // PASSWORD RECOVERY
