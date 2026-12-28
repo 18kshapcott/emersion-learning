@@ -654,6 +654,47 @@ publishButton.disabled = !(
   )
 );
 
+// STEP 63J-20H: Publishing diagnostics
+
+if (activeDraft && publishButton.disabled) {
+
+  const publishingChecks = {
+    isOwner: isOwner,
+    notBusy: !busy,
+    notSaving: !saveBusy,
+    draftIsClean: !workspaceDraftDirty,
+    noRevisionConflict: !revisionConflict,
+    noPendingValidation: !pendingValidation,
+
+    validationExists: !!validatedDraft,
+
+    caseMatches: !!(
+      validatedDraft &&
+      validatedDraft.caseId === activeDraft.caseId
+    ),
+
+    versionMatches: !!(
+      validatedDraft &&
+      validatedDraft.versionId === activeDraft.versionId
+    ),
+
+    revisionMatches: !!(
+      validatedDraft &&
+      validatedDraft.revision === activeDraft.revision
+    ),
+
+    warningsAcknowledged: !!(
+      validatedDraft &&
+      (
+        validatedDraft.warnings.length === 0 ||
+        publishingWarningsAcknowledged
+      )
+    )
+  };
+
+  console.table(publishingChecks);
+}
+    
   if (!activeDraft) {
     checkbox.checked = false;
     return;
