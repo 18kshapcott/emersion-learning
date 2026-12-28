@@ -935,8 +935,8 @@ $('validateLegacyCases').addEventListener(
         'Validation complete. No cases imported. ' +
         'Database changes: 0.';
 
-      // Import stays disabled until Step 62U.
-      legacyImportButton.disabled = true;
+// Enable import only after successful validation.
+legacyImportButton.disabled = false;
 
     } catch (error) {
 
@@ -1237,6 +1237,10 @@ $('importLegacyCases').addEventListener(
       for (const b of document.querySelectorAll('button')) {
         b.disabled = false;
       }
+            $('importLegacyCases').disabled =
+        !Array.isArray(validatedLegacyCases) ||
+        validatedLegacyCases.length !== 26 ||
+        legacyImportRunning;
     }
   }
 
