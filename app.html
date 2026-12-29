@@ -920,7 +920,14 @@ const criticalElementLabels = {
   dDimer: "D-Dimer"
 
 };
+// =====================================
+// SUPABASE LEARNER CASE LIBRARY
+// =====================================
 
+// Published cases are loaded dynamically from Supabase.
+// This array must remain mutable for the case loader.
+
+const cases = [];
 let currentCase = null;
 let caseSubmitted = false;
 let attempts = 0;
