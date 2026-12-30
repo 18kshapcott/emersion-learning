@@ -1864,6 +1864,90 @@ const openButton = make(
   const container = $('previewDetails');
   container.replaceChildren();
 
+// =====================================
+// CASE PREVIEW TABLE FORMATTER
+// =====================================
+
+function makePreviewTable(headers, rows) {
+
+  const table = document.createElement('table');
+
+  table.style.width = '100%';
+  table.style.borderCollapse = 'collapse';
+  table.style.marginTop = '12px';
+
+  const thead = document.createElement('thead');
+  const headerRow = document.createElement('tr');
+
+  headers.forEach(header => {
+    const th = document.createElement('th');
+    th.textContent = header;
+    th.style.textAlign = 'left';
+    th.style.padding = '10px';
+    th.style.borderBottom = '2px solid #475569';
+    th.style.color = '#a7f3d0';
+    headerRow.appendChild(th);
+  });
+
+  thead.appendChild(headerRow);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+
+  rows.forEach(row => {
+    const tr = document.createElement('tr');
+
+    row.forEach(value => {
+      const td = document.createElement('td');
+
+      td.textContent =
+        value === undefined || value === null
+          ? ''
+          : String(value);
+
+      td.style.padding = '10px';
+      td.style.borderBottom = '1px solid #334155';
+      td.style.verticalAlign = 'top';
+
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  table.appendChild(tbody);
+
+  return table;
+}
+
+function addTableSection(title, headers, rows) {
+
+  const section = document.createElement('details');
+  section.className = 'card';
+  section.style.marginBottom = '12px';
+
+  const summary = document.createElement('summary');
+  summary.textContent = title;
+  summary.style.cursor = 'pointer';
+  summary.style.fontWeight = '700';
+
+  section.appendChild(summary);
+
+  if (rows.length) {
+    section.appendChild(
+      makePreviewTable(headers, rows)
+    );
+  } else {
+    const empty = document.createElement('p');
+    empty.textContent = 'No information entered.';
+    empty.className = 'muted';
+    section.appendChild(empty);
+  }
+
+  container.appendChild(section);
+}
+
+    
   function addSection(title, fields, expanded = false) {
 
     const section = document.createElement('details');
@@ -1942,23 +2026,88 @@ const openButton = make(
     ['Immunizations', d.immunizations]
   ]);
 
-  addSection('Medications and Allergies', [
-    ['Home Medications', d.medications],
-    ['Inpatient Medications', d.inpatientMeds],
-    ['Allergies', d.allergies]
-  ]);
+const medicationRows = [];
 
-  addSection('Clinical Findings', [
-    ['Physical Examination and Vitals', d.physicalExam],
-    ['Laboratory Results', d.labs],
-    ['Diagnostic Information', d.diagnosticImages],
-    ['Intake and Output', d.intakeOutput]
-  ]);
+function addMedicationRows(medications, category) {
+  if (!Array.isArray(medications)) return;
 
-  addSection('Patient Interview', [
-    ['Interview Factors', d.interviewFactors],
-    ['Patient Responses', d.patientResponses]
-  ]);
+  medications.forEach(med => {
+    medicationRows.push([
+      category,
+      med.name || '',
+      med.dose || '',
+      med.route || '',
+      med.frequency || '',
+      med.therapyDuration || '',
+      med.lastGiven || ''
+    ]);
+  });
+}
+
+addMedicationRows(d.medications, 'Home');
+addMedicationRows(d.inpatientMeds, 'Inpatient');
+
+addTableSection(
+  'Medications',
+  [
+    'Type',
+    'Medication',
+    'Dose',
+    'Route',
+    'Frequency',
+    'Duration',
+    'Last Given'
+  ],
+  medicationRows
+);
+
+addSection('Allergies', [
+  ['Documented Allergies', d.allergies]
+]);
+
+addSection('Clinical Findings', [
+  ['Physical Examination and Vitals', d.physicalExam],
+  ['Diagnostic Information', d.diagnosticImages],
+  ['Intake and Output', d.intakeOutput]
+]);
+
+const labRows = Object.entries(d.labs || {}).map(
+  ([key, value]) => [
+    key.toUpperCase(),
+    typeof value === 'object'
+      ? value.current || ''
+      : value,
+    typeof value === 'object'
+      ? JSON.stringify(value.history || [])
+      : ''
+  ]
+);
+
+addTableSection(
+  'Laboratory Results',
+  ['Laboratory Test', 'Current Result', 'History'],
+  labRows
+);
+
+const interviewRows = Object.entries(
+  d.interviewFactors || {}
+).map(([key, factor]) => [
+  factor.question || key,
+  factor.response || '',
+  Array.isArray(factor.keywords)
+    ? factor.keywords.join(', ')
+    : ''
+]);
+
+addTableSection(
+  'Patient Interview',
+  ['Question', 'Patient Response', 'Matching Keywords'],
+  interviewRows
+);
+
+addSection('General Patient Responses', [
+  ['Patient Responses', d.patientResponses]
+]);
 
   addSection('Clinical Problems and Plans', [
     ['Problems', d.problems],
@@ -1966,9 +2115,25 @@ const openButton = make(
     ['Acceptable Diagnoses', d.diagnoses]
   ]);
 
-  addSection('Critical Elements and Scoring', [
-    ['Critical Elements', d.criticalElements]
-  ]);
+const interviewRows = Object.entries(
+  d.interviewFactors || {}
+).map(([key, factor]) => [
+  factor.question || key,
+  factor.response || '',
+  Array.isArray(factor.keywords)
+    ? factor.keywords.join(', ')
+    : ''
+]);
+
+addTableSection(
+  'Patient Interview',
+  ['Question', 'Patient Response', 'Matching Keywords'],
+  interviewRows
+);
+
+addSection('General Patient Responses', [
+  ['Patient Responses', d.patientResponses]
+]);
 
   addSection('Teaching Materials', [
     ['Hints', d.hints],
