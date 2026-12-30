@@ -450,12 +450,27 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
 
   <section id="draftPreview" class="card hidden" aria-live="polite">
     <div class="actions" style="justify-content:space-between;align-items:center">
-      <h2 style="margin:0">Draft preview</h2>
+<h2 style="margin:0">Case Preview</h2>
       <button type="button" id="closePreview">Back to cases</button>
     </div>
 
-    <p class="muted">Read-only inspection. No changes are made.</p>
-    <div id="previewDetails"></div>
+<p class="muted">
+  Review the complete saved case, including clinical information,
+  interview responses, teaching materials, and scoring.
+  This preview is read-only.
+</p>
+
+<div class="actions">
+  <button type="button" id="expandPreview">
+    Expand All
+  </button>
+
+  <button type="button" id="collapsePreview">
+    Collapse All
+  </button>
+</div>
+
+<div id="previewDetails"></div>
   </section>
 
   <!-- CASE BUILDER -->
@@ -1357,10 +1372,10 @@ card.appendChild(summary);
 
       const actions = make('div', undefined, 'actions');
 
-      const openButton = make(
-        'button',
-        'Open Draft (read-only)'
-      );
+const openButton = make(
+  'button',
+  'Preview Case'
+);
 
       openButton.type = 'button';
 
@@ -1826,68 +1841,168 @@ card.appendChild(summary);
   // ==================================================
 
   async function openDraft(c) {
-    const versions = await request(
-      '/rest/v1/case_versions?select=id,case_id,version_number,status,edit_revision,case_data&case_id=eq.' +
-      encodeURIComponent(c.id) +
-      '&status=eq.draft&order=version_number.desc&limit=1'
-    );
 
-    if (!Array.isArray(versions) || !versions.length) {
-      throw Error('No accessible draft version found for this case.');
-    }
+  const versions = await request(
+    '/rest/v1/case_versions?' +
+    'select=id,case_id,version_number,status,edit_revision,case_data' +
+    '&case_id=eq.' + encodeURIComponent(c.id) +
+    '&status=eq.draft' +
+    '&order=version_number.desc&limit=1'
+  );
 
-    const v = versions[0];
-    const d = v.case_data;
+  if (!Array.isArray(versions) || !versions.length) {
+    throw Error('No accessible draft version found.');
+  }
 
-    if (!d || typeof d !== 'object' || Array.isArray(d)) {
-      throw Error('Unexpected draft JSON.');
-    }
+  const v = versions[0];
+  const d = v.case_data;
 
-    const details = $('previewDetails');
-    details.replaceChildren();
+  if (!d || typeof d !== 'object' || Array.isArray(d)) {
+    throw Error('Invalid case data.');
+  }
 
-    const fields = [
-      ['Case', c.title],
-      ['Version', String(v.version_number)],
-      ['Revision', String(v.edit_revision)],
-      ['Patient', d.name || 'Not entered'],
-      ['Chief complaint', d.chiefComplaint || 'Not entered'],
-      ['Setting', d.setting || 'Not entered'],
-      [
-        'Clinical topics',
-        Array.isArray(d.tags)
-          ? d.tags.join(', ')
-          : 'Not entered'
-      ],
-      [
-        'Clinical data fields',
-        String(Object.keys(d).length)
-      ]
-    ];
+  const container = $('previewDetails');
+  container.replaceChildren();
+
+  function addSection(title, fields, expanded = false) {
+
+    const section = document.createElement('details');
+    section.className = 'card';
+    section.style.marginBottom = '12px';
+    section.open = expanded;
+
+    const summary = document.createElement('summary');
+    summary.textContent = title;
+    summary.style.cursor = 'pointer';
+    summary.style.fontWeight = '700';
+
+    section.appendChild(summary);
 
     for (const [label, value] of fields) {
-      const p = make('p');
-      const strong = make('strong', label + ': ');
 
-      p.append(
-        strong,
-        document.createTextNode(value)
-      );
+      if (
+        value === undefined ||
+        value === null ||
+        value === ''
+      ) continue;
 
-      details.append(p);
+      const row = document.createElement('div');
+      row.style.marginTop = '12px';
+
+      const heading = document.createElement('strong');
+      heading.textContent = label;
+
+      const content = document.createElement('pre');
+
+      content.style.whiteSpace = 'pre-wrap';
+      content.style.overflowWrap = 'anywhere';
+      content.style.fontFamily = 'inherit';
+      content.style.margin = '5px 0';
+
+      content.textContent =
+        typeof value === 'object'
+          ? JSON.stringify(value, null, 2)
+          : String(value);
+
+      row.append(heading, content);
+      section.appendChild(row);
     }
 
-    $('draftPreview').classList.remove('hidden');
-    $('draftPreview').scrollIntoView({block: 'start'});
-
-    say('Draft loaded read-only. No changes were made.');
+    container.appendChild(section);
   }
+
+  addSection('Case Overview', [
+    ['Title', c.title],
+    ['Display Title', d.displayTitle],
+    ['Version', v.version_number],
+    ['Revision', v.edit_revision],
+    ['Clinical Topics', d.tags],
+    ['Setting', d.setting],
+    ['Author', d.author],
+    ['Institution', d.institution]
+  ], true);
+
+  addSection('Patient Presentation', [
+    ['Patient Name', d.name],
+    ['Age', d.age],
+    ['Gender', d.gender],
+    ['Race', d.race],
+    ['Address', d.address],
+    ['Chief Complaint', d.chiefComplaint],
+    ['Introduction', d.intro],
+    ['History of Present Illness', d.hpi]
+  ]);
+
+  addSection('Medical and Social History', [
+    ['Past Medical History', d.pmh],
+    ['Family History', d.familyHistory],
+    ['Social History', d.socialHistory],
+    ['Functional Status', d.functionalStatus],
+    ['Insurance', d.insurance],
+    ['Immunizations', d.immunizations]
+  ]);
+
+  addSection('Medications and Allergies', [
+    ['Home Medications', d.medications],
+    ['Inpatient Medications', d.inpatientMeds],
+    ['Allergies', d.allergies]
+  ]);
+
+  addSection('Clinical Findings', [
+    ['Physical Examination and Vitals', d.physicalExam],
+    ['Laboratory Results', d.labs],
+    ['Diagnostic Information', d.diagnosticImages],
+    ['Intake and Output', d.intakeOutput]
+  ]);
+
+  addSection('Patient Interview', [
+    ['Interview Factors', d.interviewFactors],
+    ['Patient Responses', d.patientResponses]
+  ]);
+
+  addSection('Clinical Problems and Plans', [
+    ['Problems', d.problems],
+    ['Diagnosis', d.diagnosis],
+    ['Acceptable Diagnoses', d.diagnoses]
+  ]);
+
+  addSection('Critical Elements and Scoring', [
+    ['Critical Elements', d.criticalElements]
+  ]);
+
+  addSection('Teaching Materials', [
+    ['Hints', d.hints],
+    ['Teaching Pearls', d.teachingPearls],
+    ['Faculty Notes', d.facultyNotes]
+  ]);
+
+  $('draftPreview').classList.remove('hidden');
+  $('draftPreview').scrollIntoView({block:'start'});
+
+  say('Case preview loaded. No changes were made.');
+}
 
   $('closePreview').addEventListener('click', () => {
     $('draftPreview').classList.add('hidden');
     $('listTitle').scrollIntoView({block: 'start'});
   });
 
+$('expandPreview').addEventListener('click', () => {
+  document
+    .querySelectorAll('#previewDetails details')
+    .forEach(section => {
+      section.open = true;
+    });
+});
+
+$('collapsePreview').addEventListener('click', () => {
+  document
+    .querySelectorAll('#previewDetails details')
+    .forEach(section => {
+      section.open = false;
+    });
+});
+  
 async function openEditor(c) {
   await loadMyCollaborations();
 
