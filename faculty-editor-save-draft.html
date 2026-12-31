@@ -1064,8 +1064,8 @@ Functional Status
   </h3>
 
   <p class="builder-section-description">
-    Add standardized laboratory results, trends, diagnostic
-    images, and reports that support clinical reasoning.
+    Search by name or abbreviation, or filter by clinical category.
+    Every result is stored individually and learners must request it individually.
   </p>
 </div>
 
@@ -2211,7 +2211,7 @@ const criticalElementOptions = [
     ]
   },
 
-  { group: "Additional Pharmacy Labs", items: ["upcr", "cystatinC", "ck", "lactate", "procalcitonin", "tsat", "pth", "antiXa", "vancomycin", "lithium", "valproicAcid"] },,
+  { group: "Additional Pharmacy Labs", items: ["upcr", "cystatinC", "ck", "lactate", "procalcitonin", "tsat", "pth", "antiXa", "vancomycin", "lithium", "valproicAcid"] },
   { group: "Specialty Labs and Microbiology", items: ["phosphorus", "ionizedCalcium", "serumOsmolality", "urineOsmolality", "urineSodium", "betaHydroxybutyrate", "anionGap", "vbg", "abg", "fibrinogen", "ammonia", "lipase", "tacrolimus", "cyclosporine", "phenytoin", "carbamazepine", "theophylline", "acetaminophen", "salicylate", "urineCulture", "sputumCulture", "woundCulture", "susceptibility"] },
   { group: "Endocrine, Renal, ID and Pharmacogenomics", items: ["freeT4", "freeT3", "tpoAb", "trab", "morningCortisol", "acth", "aldosterone", "renin", "urineAlbumin", "urineProtein24h", "urineCreatinine", "urinePotassium", "urineChloride", "serumKetones", "quantHcg", "antiHbs", "antiHbc", "hcvViralLoad", "hivViralLoad", "cd4", "anc", "reticulocyte", "haptoglobin", "dat", "g6pd", "cyp2c19", "cyp2d6", "cyp2c9", "vkorc1", "hlab5701", "hlab1502", "hlaa3101", "tpmt", "nudt15", "dpyd", "slco1b1"] },
   { group: "Nutrition, Renal and Immunology", items: ["urineCalcium", "urineCalcium24h", "fena", "feurea", "serumUrea", "urineUreaNitrogen", "prealbumin", "zinc", "copper", "ceruloplasmin", "vitaminA", "vitaminE", "thiamine", "mma", "homocysteine", "freeLightChains", "spep", "upep", "igg", "iga", "igm", "c3", "c4", "antiDsDna", "ana"] },
@@ -6421,6 +6421,11 @@ function validateCaseBeforeSave(
         );
       }
 
+      if (factor.scoring) {
+        const points = Number(factor.scoring.points);
+        if (!Number.isInteger(points) || points < 1 || points > 100) errors.push(`${label} requires 1-100 whole-number points.`);
+        if (!hasMeaningfulValue(factor.scoring.feedback)) warnings.push(`${label} has no scoring feedback.`);
+      }
       if (
         !Array.isArray(
           factor.keywords
@@ -6533,6 +6538,52 @@ function validateCaseBeforeSave(
     }
   );
 
+  // STEP 67: Additional advisory case-quality checks.
+  // These warnings do not change legacy draft saving or publishing permissions.
+  const labEntries = Object.entries(caseData.labs || {});
+  const seenLabKeys = new Map();
+  labEntries.forEach(([key, value]) => {
+    const normalized = normalizeCriticalElementKey(key);
+    if (seenLabKeys.has(normalized)) {
+      warnings.push(`Laboratory entries "${seenLabKeys.get(normalized)}" and "${key}" appear to refer to the same test.`);
+    } else {
+      seenLabKeys.set(normalized, key);
+    }
+    const current = value && typeof value === 'object' && !Array.isArray(value)
+      ? (value.current ?? value.result) : value;
+    if (!hasMeaningfulValue(current)) {
+      warnings.push(`Laboratory result "${key}" is missing a current value.`);
+    }
+    if (value && typeof value === 'object' && Array.isArray(value.history)) {
+      value.history.forEach((entry, index) => {
+        if (!hasMeaningfulValue(entry?.value) || !hasMeaningfulValue(entry?.date)) {
+          warnings.push(`Historical result ${index + 1} for "${key}" needs a value and date.`);
+        }
+      });
+    }
+  });
+  const knownLabKeys = new Set(labOptions.map(option => normalizeCriticalElementKey(option.value)));
+  Object.keys(caseData.criticalElements || {}).forEach(key => {
+    const normalized = normalizeCriticalElementKey(key);
+    if (knownLabKeys.has(normalized) && !seenLabKeys.has(normalized)) {
+      warnings.push(`Critical laboratory element "${key}" has no matching laboratory result.`);
+    }
+  });
+  const seenQuestions = new Set();
+  Object.values(caseData.interviewFactors || {}).forEach((factor, index) => {
+    if (!factor || typeof factor !== 'object') return;
+    const question = normalize(factor.question || '');
+    if (question && seenQuestions.has(question)) {
+      warnings.push(`Interview factor ${index + 1} duplicates another interview question.`);
+    }
+    if (question) seenQuestions.add(question);
+  });
+  [...(caseData.medications || []), ...(caseData.inpatientMeds || [])].forEach((med, index) => {
+    if (!med || typeof med !== 'object') return;
+    if (!hasMeaningfulValue(med.name)) warnings.push(`Medication entry ${index + 1} is missing a name.`);
+    if (!hasMeaningfulValue(med.dose)) warnings.push(`Medication "${med.name || index + 1}" is missing a dose.`);
+    if (!hasMeaningfulValue(med.route)) warnings.push(`Medication "${med.name || index + 1}" is missing a route.`);
+  });
   // =========================
   // PROBLEMS AND ANSWER KEY
   // =========================
@@ -6944,10 +6995,16 @@ document.querySelectorAll(
 
   if (question && response) {
 
+    const scored = row.querySelector('.interviewCritical')?.checked === true;
+    const rawPoints = Number(row.querySelector('.interviewPoints')?.value);
     interviewFactors[`factor${factorCount}`] = {
       question,
       response,
-      keywords
+      keywords,
+      ...(scored ? { scoring: {
+        points: Number.isInteger(rawPoints) && rawPoints > 0 ? rawPoints : 0,
+        feedback: row.querySelector('.interviewFeedback')?.value.trim() || ''
+      }} : {})
     };
 
     factorCount++;
@@ -7326,10 +7383,16 @@ document.querySelectorAll(
 
   if (question && response) {
 
+    const scored = row.querySelector('.interviewCritical')?.checked === true;
+    const rawPoints = Number(row.querySelector('.interviewPoints')?.value);
     interviewFactors[`factor${factorCount}`] = {
       question,
       response,
-      keywords
+      keywords,
+      ...(scored ? { scoring: {
+        points: Number.isInteger(rawPoints) && rawPoints > 0 ? rawPoints : 0,
+        feedback: row.querySelector('.interviewFeedback')?.value.trim() || ''
+      }} : {})
     };
 
     factorCount++;
@@ -8342,6 +8405,20 @@ function addInterviewRow() {
           class="interviewKeywords mt-2 min-h-[96px] w-full resize-y rounded-lg border border-slate-600 bg-slate-800 px-3 py-3 text-base leading-6 text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
         ></textarea>
       </div>
+      <div class="rounded-lg border border-emerald-700/40 bg-emerald-950/20 p-3 space-y-3">
+        <label class="flex items-center gap-2 text-sm font-semibold text-emerald-200">
+          <input type="checkbox" class="interviewCritical" style="width:auto" onchange="toggleInterviewScoring(this)">
+          Score this interview question
+        </label>
+        <div class="interviewScoringFields hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="text-sm">Points
+            <input type="number" min="1" max="100" step="1" class="interviewPoints w-full rounded bg-slate-800 p-2" value="1">
+          </label>
+          <label class="text-sm">Faculty feedback
+            <textarea class="interviewFeedback w-full rounded bg-slate-800 p-2" rows="2" placeholder="Why this question matters"></textarea>
+          </label>
+        </div>
+      </div>
 
     </div>
   `;
@@ -8357,6 +8434,10 @@ function addInterviewRow() {
 }
 
 
+function toggleInterviewScoring(checkbox) {
+  const row = checkbox.closest('.interview-factor-row');
+  row?.querySelector('.interviewScoringFields')?.classList.toggle('hidden', !checkbox.checked);
+}
 function removeInterviewRow(
   button
 ) {
@@ -8648,6 +8729,56 @@ const labOptions = [
   { value: "cpeptide", label: "C-Peptide (including fasting)" },
 ];
   
+// STEP 65: Faculty-only laboratory organization. Stored lab keys do not change.
+const labCategoryGroups = {
+  'Hematology and Coagulation': 'wbc rbc hgb hct plt mcv reticulocyte anc pt inr aptt fibrinogen factorViii vwfAntigen vwfActivity iron ferritin tibc tsat b12 folate haptoglobin dat g6pd',
+  'Chemistry and Electrolytes': 'sodium potassium chloride bicarbonate magnesium calcium phosphorus ionizedCalcium glucose anionGap serumOsmolality lactate betaHydroxybutyrate serumKetones',
+  'Renal and Urine Studies': 'bun creatinine egfr uacr upcr cystatinC microalbumin ua urineAlbumin urineProtein24h urineCreatinine urinePotassium urineChloride urineSodium urineOsmolality urineCalcium urineCalcium24h fena feurea serumUrea urineUreaNitrogen',
+  'Cardiovascular and Lipids': 'ldl hdl triglycerides totalcholesterol nonhdl apob lipoproteinA troponin hsTroponin bnp ntprobnp ejectionfraction hsCrp',
+  'Endocrinology and Reproductive': 'a1c tsh t3 t4 freeT3 freeT4 tpoAb trab cortisol morningCortisol acth aldosterone renin insulin cpeptide pth vitaminD uricAcid hcg quantHcg estradiol progesterone totalTestosterone freeTestosterone lh fsh prolactin shbg igf1',
+  'Infectious Diseases and Microbiology': 'cultures urineCulture sputumCulture woundCulture susceptibility hiv hepatitisB hepatitisC antiHbs antiHbc hcvViralLoad hivViralLoad cd4 procalcitonin esr crp quantiferonTb tst mrsaNasalPcr respViralPcr influenzaPcr sarsCov2Pcr cdiffNaat cdiffToxin legionellaUrineAg pneumococcalUrineAg hpyloriStool hpyloriBreath galactomannan betaDGlucan cryptococcalAg cmvViralLoad',
+  'Therapeutic Drug Monitoring': 'digoxin vancomycin lithium valproicAcid tacrolimus cyclosporine phenytoin carbamazepine theophylline antiXa',
+  'Toxicology': 'acetaminophen salicylate ammonia',
+  'Rheumatology and Immunology': 'rf antiCcp antiSmith antiRnp antiSsa antiSsb antiScl70 antiCentromere anca antiGbm ana antiDsDna c3 c4 igg iga igm',
+  'Oncology and Hematologic Diagnostics': 'psa freePsa cea afp ca125 ca199 beta2Microglobulin freeLightChains spep upep ldh',
+  'Pharmacogenomics': 'cyp2c19 cyp2d6 cyp2c9 vkorc1 hlab5701 hlab1502 hlaa3101 tpmt nudt15 dpyd slco1b1',
+  'Nutrition and Gastroenterology': 'albumin bilirubin alt ast alp ggt totalProtein lipase prealbumin zinc copper ceruloplasmin vitaminA vitaminE thiamine mma homocysteine ttgIga fecalCalprotectin fobt fit'
+};
+const labCategoryByKey = new Map();
+Object.entries(labCategoryGroups).forEach(([category, keys]) =>
+  keys.split(' ').forEach(key => labCategoryByKey.set(key, category)));
+function labCategory(key) {
+  return key === '__custom__' ? 'Custom' : (labCategoryByKey.get(key) || 'Other Diagnostics');
+}
+const labCategories = [...new Set(labOptions.map(o => labCategory(o.value)))].sort();
+function refreshLabOptions(row) {
+  const select = row.querySelector('.labName');
+  const search = (row.querySelector('.labSearch')?.value || '').trim().toLowerCase();
+  const category = row.querySelector('.labCategory')?.value || '';
+  const previous = select.value;
+  select.replaceChildren(new Option('Select Lab or Diagnostic', ''));
+  const groups = new Map();
+  const filtered = labOptions.filter(option => {
+    const matches = (!category || labCategory(option.value) === category) &&
+      (!search || (option.label + ' ' + option.value).toLowerCase().includes(search));
+    // Keep a selected value visible even if the filter changes.
+    return matches || option.value === previous;
+  });
+  filtered.sort((a,b) => a.label.localeCompare(b.label));
+  filtered.forEach(option => {
+    const groupName = labCategory(option.value);
+    if (!groups.has(groupName)) {
+      const group = document.createElement('optgroup');
+      group.label = groupName;
+      groups.set(groupName, group);
+      select.appendChild(group);
+    }
+    groups.get(groupName).appendChild(new Option(option.label, option.value));
+  });
+  select.value = previous && filtered.some(o => o.value === previous) ? previous : '';
+  const count = row.querySelector('.labMatchCount');
+  if (count) count.textContent = `${filtered.length} matching laboratory options`;
+}
 function addLabRow() {
   const container = document.getElementById("labsContainer");
 
@@ -8655,18 +8786,14 @@ function addLabRow() {
   row.className =
     "grid grid-cols-1 md:grid-cols-2 gap-2 mb-2 items-center";
 
-  const options = labOptions
-    .map(option => `
-      <option value="${option.value}">
-        ${option.label}
-      </option>
-    `)
-    .join("");
-
 row.innerHTML = `
 
+  <select class="labCategory w-full p-2 bg-gray-600 rounded" aria-label="Filter laboratory category" onchange="refreshLabOptions(this.closest('div'))">
+    <option value="">All clinical categories</option>
+    ${labCategories.map(c => `<option value="${c}">${c}</option>`).join('')}
+  </select>
   <input
-    type="text"
+    type="search"
     class="labSearch w-full p-2 bg-gray-600 rounded"
     placeholder="Search Labs..."
     oninput="filterLabOptions(this)"
@@ -8681,9 +8808,8 @@ row.innerHTML = `
       Select Lab or Diagnostic
     </option>
 
-    ${options}
-
   </select>
+  <small class="labMatchCount text-slate-400" aria-live="polite"></small>
 
   <input
     placeholder="Result (e.g., 8.2% | 8.7% (3 mo ago))"
@@ -8706,6 +8832,7 @@ row.innerHTML = `
 `;
 
   container.appendChild(row);
+  refreshLabOptions(row);
 }
   
 function handleLabDropdown(select) {
@@ -8721,38 +8848,8 @@ function handleLabDropdown(select) {
   }
 }
 function filterLabOptions(input) {
-
-  const searchText =
-    input.value.toLowerCase();
-
-  const row =
-    input.closest("div");
-
-  const select =
-    row.querySelector(".labName");
-
-  Array.from(select.options)
-    .forEach(option => {
-
-      if (
-        option.value === ""
-      ) return;
-
-      const searchableText = (
-        option.textContent +
-        " " +
-        option.value
-      ).toLowerCase();
-
-      option.hidden =
-        !searchableText.includes(
-          searchText
-        );
-
-    });
-
+  refreshLabOptions(input.closest('div'));
 }
-  
 function addInpatientMedRow() {
   const container = document.getElementById("inpatientMedsContainer");
 
@@ -11419,6 +11516,13 @@ if (c.interviewFactors) {
                 )
               : factor.keywords || "";
 
+        }
+        const checkbox = lastRow.querySelector(".interviewCritical");
+        if (checkbox) {
+          checkbox.checked = !!factor.scoring;
+          toggleInterviewScoring(checkbox);
+          lastRow.querySelector(".interviewPoints").value = factor.scoring?.points ?? 1;
+          lastRow.querySelector(".interviewFeedback").value = factor.scoring?.feedback || "";
         }
 
       } else {
