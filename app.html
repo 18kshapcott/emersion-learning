@@ -524,7 +524,7 @@ const masterLabMap = {
   hdl: ["hdl", "hdl cholesterol"],
   triglycerides: ["triglycerides", "tg", "trigs"],
   totalcholesterol: ["totalcholesterol", "total cholesterol", "cholesterol", "tc", "TC"],
-  nonHdl: ["non hdl", "non-hdl cholesterol"],
+  nonhdl: ["non hdl", "non-hdl cholesterol", "nonhdl", "non high density lipoprotein cholesterol"],
   apob: ["apob", "apolipoprotein b"],
   lipoproteinA: ["lipoprotein a", "lp(a)", "lpa"],
  
@@ -535,12 +535,12 @@ const masterLabMap = {
   t4: ["t4", "thyroxine"],
   cortisol: ["cortisol"],
   insulin: ["insulin"],
-  cpeptide: ["c peptide", "c-peptide"],
+  cpeptide: ["c peptide", "c-peptide", "fasting c peptide", "fasting c-peptide", "c peptide level"],
   vitaminD: ["vitamin d", "vitamin d 25 oh", "25 hydroxy vitamin d"],
    
   // Renal / Urine
   ua: ["urinalysis", "ua", "urine test"],
-  microalbumin: ["microalbumin", "urine albumin", "albumin creatinine ratio"],
+  microalbumin: ["microalbumin", "urine microalbumin"],
   uacr: ["albumin creatinine ratio","uacr", "Urine Albumin-Creatinine Ratio","albumin creatinine"],
 
   // Cardiac
@@ -563,7 +563,7 @@ ejectionfraction: [
 ],
  
   // Infectious
-  cultures: ["culture", "blood culture", "c&s", "culture and sensitivity"],
+  cultures: ["blood culture", "blood cultures", "blood culture results"],
   hiv: ["hiv", "hiv test"],
   hepatitisB: ["hbsag", "hepatitis b", "hepatitis b surface antigen"],
   hepatitisC: ["hepatitis c", "hcv", "hep c"],
@@ -580,7 +580,157 @@ ejectionfraction: [
   hcg: ["hcg", "pregnancy", "pregnancy test", "beta hcg"],
   ldh: ["ldh", "lactate dehydrogenase"],
   uricAcid: ["uric acid", "urate"],
-  dDimer: ["d dimer", "ddimer", "d-dimer"]
+  dDimer: ["d dimer", "ddimer", "d-dimer"],
+  // Additional pharmacy laboratory tests
+  upcr: ["upcr", "urine protein creatinine ratio", "urine protein to creatinine ratio"],
+  cystatinC: ["cystatin c", "cystatin-c"],
+  ck: ["creatine kinase", "creatine phosphokinase", "cpk", "ck level"],
+  lactate: ["serum lactate", "lactate level", "lactic acid"],
+  procalcitonin: ["procalcitonin", "pct level"],
+  tsat: ["tsat", "transferrin saturation", "iron saturation"],
+  pth: ["pth", "parathyroid hormone", "intact pth"],
+  antiXa: ["anti xa", "anti-xa", "factor xa activity", "heparin anti xa"],
+  vancomycin: ["vancomycin level", "vancomycin trough", "vancomycin concentration", "vancomycin peak"],
+  lithium: ["lithium level", "serum lithium", "lithium concentration"],
+  valproicAcid: ["valproic acid level", "valproate level", "valproic acid concentration"],
+  // Specialty, critical-care and microbiology results
+  phosphorus: ["phosphorus", "phosphate", "serum phosphate"],
+  ionizedCalcium: ["ionized calcium", "ionised calcium", "free calcium"],
+  serumOsmolality: ["serum osmolality", "plasma osmolality", "serum osm"],
+  urineOsmolality: ["urine osmolality", "urine osm"],
+  urineSodium: ["urine sodium", "urinary sodium"],
+  betaHydroxybutyrate: ["beta hydroxybutyrate", "beta-hydroxybutyrate", "bhb"],
+  anionGap: ["anion gap", "anion-gap"],
+  vbg: ["vbg", "venous blood gas", "venous blood gases"],
+  abg: ["abg", "arterial blood gas", "arterial blood gases"],
+  fibrinogen: ["fibrinogen", "fibrinogen level"],
+  ammonia: ["ammonia", "serum ammonia"],
+  lipase: ["lipase", "serum lipase"],
+  tacrolimus: ["tacrolimus level", "tacrolimus trough", "tacrolimus concentration", "fk506"],
+  cyclosporine: ["cyclosporine level", "cyclosporine trough", "cyclosporine concentration"],
+  phenytoin: ["phenytoin level", "phenytoin concentration", "dilantin level"],
+  carbamazepine: ["carbamazepine level", "carbamazepine concentration", "tegretol level"],
+  theophylline: ["theophylline level", "theophylline concentration"],
+  acetaminophen: ["acetaminophen level", "acetaminophen concentration", "paracetamol level", "apap level"],
+  salicylate: ["salicylate level", "salicylate concentration", "aspirin level"],
+  urineCulture: ["urine culture", "urine cultures"],
+  sputumCulture: ["sputum culture", "respiratory culture"],
+  woundCulture: ["wound culture", "wound swab culture"],
+  susceptibility: ["susceptibility report", "antibiotic susceptibilities", "antimicrobial susceptibility", "mic report", "culture sensitivities"],
+  // Endocrine, renal, infectious disease, hematology and pharmacogenomics
+  freeT4: ["free t4", "free thyroxine", "ft4"],
+  freeT3: ["free t3", "free triiodothyronine", "ft3"],
+  tpoAb: ["tpo antibodies", "thyroid peroxidase antibodies", "tpoab"],
+  trab: ["trab", "tsh receptor antibodies"],
+  morningCortisol: ["morning cortisol", "am cortisol", "8 am cortisol"],
+  acth: ["acth", "adrenocorticotropic hormone"],
+  aldosterone: ["aldosterone", "plasma aldosterone"],
+  renin: ["plasma renin activity", "renin activity", "pra level"],
+  urineAlbumin: ["urine albumin", "urinary albumin"],
+  urineProtein24h: ["24 hour urine protein", "24-hour urine protein", "daily urine protein"],
+  urineCreatinine: ["urine creatinine", "urinary creatinine"],
+  urinePotassium: ["urine potassium", "urinary potassium"],
+  urineChloride: ["urine chloride", "urinary chloride"],
+  serumKetones: ["serum ketones", "blood ketones"],
+  quantHcg: ["quantitative hcg", "quantitative beta hcg", "serum beta hcg"],
+  antiHbs: ["anti hbs", "hepatitis b surface antibody", "hbsab"],
+  antiHbc: ["anti hbc", "hepatitis b core antibody", "hbcab"],
+  hcvViralLoad: ["hcv viral load", "hepatitis c viral load", "hcv rna"],
+  hivViralLoad: ["hiv viral load", "hiv rna", "hiv rna copies"],
+  cd4: ["cd4 count", "cd4 cells", "absolute cd4"],
+  anc: ["anc", "absolute neutrophil count", "neutrophil count"],
+  haptoglobin: ["haptoglobin"],
+  dat: ["direct antiglobulin test", "direct coombs test", "dat test"],
+  g6pd: ["g6pd", "g6pd activity", "glucose 6 phosphate dehydrogenase"],
+  cyp2c19: ["cyp2c19", "cyp 2c19 phenotype"],
+  cyp2d6: ["cyp2d6", "cyp 2d6 phenotype"],
+  cyp2c9: ["cyp2c9", "cyp 2c9 genotype"],
+  vkorc1: ["vkorc1", "vkorc1 genotype"],
+  hlab5701: ["hla b 5701", "hla b 57 01", "hlab5701"],
+  hlab1502: ["hla b 1502", "hla b 15 02", "hlab1502"],
+  hlaa3101: ["hla a 3101", "hla a 31 01", "hlaa3101"],
+  tpmt: ["tpmt", "tpmt activity", "tpmt genotype"],
+  nudt15: ["nudt15", "nudt15 genotype"],
+  dpyd: ["dpyd", "dpyd activity", "dpyd activity score"],
+  slco1b1: ["slco1b1", "slco1b1 phenotype"],
+  // Nutrition, renal indices, immunology and hematology
+  urineCalcium: ["urine calcium", "urinary calcium"],
+  urineCalcium24h: ["24 hour urine calcium", "24-hour urine calcium"],
+  fena: ["fena", "fractional excretion of sodium"],
+  feurea: ["feurea", "fractional excretion of urea"],
+  serumUrea: ["serum urea", "blood urea concentration"],
+  urineUreaNitrogen: ["urine urea nitrogen", "urinary urea nitrogen"],
+  prealbumin: ["prealbumin", "transthyretin"],
+  zinc: ["zinc level", "serum zinc"],
+  copper: ["serum copper", "copper level"],
+  ceruloplasmin: ["ceruloplasmin"],
+  vitaminA: ["vitamin a level", "serum retinol"],
+  vitaminE: ["vitamin e level", "alpha tocopherol"],
+  thiamine: ["thiamine", "vitamin b1"],
+  mma: ["methylmalonic acid", "mma level"],
+  homocysteine: ["homocysteine"],
+  freeLightChains: ["serum free light chains", "free light chain assay"],
+  spep: ["spep", "serum protein electrophoresis"],
+  upep: ["upep", "urine protein electrophoresis"],
+  igg: ["igg level", "immunoglobulin g"],
+  iga: ["iga level", "immunoglobulin a"],
+  igm: ["igm level", "immunoglobulin m"],
+  c3: ["complement c3", "c3 level"],
+  c4: ["complement c4", "c4 level"],
+  antiDsDna: ["anti dsdna", "anti double stranded dna", "double stranded dna antibodies"],
+  ana: ["ana test", "antinuclear antibodies", "antinuclear antibody"],
+  // Rheumatology, infectious disease, cardiac and coagulation testing
+  rf: ["rheumatoid factor", "rf level"],
+  antiCcp: ["anti ccp", "anti cyclic citrullinated peptide", "ccp antibodies"],
+  antiSmith: ["anti smith", "smith antibodies", "anti sm antibodies"],
+  antiRnp: ["anti rnp", "rnp antibodies"],
+  antiSsa: ["anti ssa", "anti ro", "ssa antibodies"],
+  antiSsb: ["anti ssb", "anti la", "ssb antibodies"],
+  antiScl70: ["anti scl 70", "scl 70 antibodies", "topoisomerase i antibodies"],
+  antiCentromere: ["anti centromere", "centromere antibodies"],
+  anca: ["anca", "antineutrophil cytoplasmic antibodies"],
+  antiGbm: ["anti gbm", "glomerular basement membrane antibodies"],
+  quantiferonTb: ["quantiferon", "quantiferon tb", "interferon gamma release assay", "igra"],
+  tst: ["tuberculin skin test", "mantoux test", "ppd test"],
+  mrsaNasalPcr: ["mrsa nasal pcr", "mrsa nasal screen", "mrsa nares pcr"],
+  respViralPcr: ["respiratory viral pcr", "respiratory pathogen panel", "respiratory viral panel"],
+  influenzaPcr: ["influenza pcr", "flu pcr", "influenza a b pcr"],
+  sarsCov2Pcr: ["sars cov 2 pcr", "covid pcr", "covid 19 pcr"],
+  cdiffNaat: ["c difficile naat", "cdiff pcr", "c difficile pcr"],
+  cdiffToxin: ["c difficile toxin", "cdiff toxin", "c difficile toxin assay"],
+  legionellaUrineAg: ["urine legionella antigen", "legionella urinary antigen"],
+  pneumococcalUrineAg: ["urine pneumococcal antigen", "pneumococcal urinary antigen"],
+  hsTroponin: ["high sensitivity troponin", "hs troponin", "hs troponin i", "hs troponin t"],
+  hsCrp: ["high sensitivity crp", "hs crp", "hscrp"],
+  factorViii: ["factor viii activity", "factor 8 activity", "fviii activity"],
+  vwfAntigen: ["von willebrand factor antigen", "vwf antigen"],
+  vwfActivity: ["von willebrand factor activity", "vwf activity", "ristocetin cofactor"],
+  // Rheumatology, infectious disease, cardiac and coagulation testing
+  cea: ["cea", "carcinoembryonic antigen"],
+  afp: ["afp", "alpha fetoprotein"],
+  ca125: ["ca 125", "ca125"],
+  ca199: ["ca 19 9", "ca199"],
+  beta2Microglobulin: ["beta 2 microglobulin", "b2m"],
+  freePsa: ["free psa", "free prostate specific antigen"],
+  estradiol: ["estradiol", "e2 level"],
+  progesterone: ["progesterone level"],
+  totalTestosterone: ["total testosterone", "serum testosterone"],
+  freeTestosterone: ["free testosterone"],
+  lh: ["luteinizing hormone", "lh level"],
+  fsh: ["follicle stimulating hormone", "fsh level"],
+  prolactin: ["prolactin"],
+  shbg: ["shbg", "sex hormone binding globulin"],
+  igf1: ["igf 1", "insulin like growth factor 1"],
+  ttgIga: ["ttg iga", "tissue transglutaminase iga"],
+  fecalCalprotectin: ["fecal calprotectin", "stool calprotectin"],
+  fobt: ["fobt", "fecal occult blood test", "guaiac stool test"],
+  fit: ["fecal immunochemical test", "fit stool test"],
+  hpyloriStool: ["h pylori stool antigen", "helicobacter pylori stool antigen"],
+  hpyloriBreath: ["h pylori breath test", "urea breath test"],
+  galactomannan: ["galactomannan", "aspergillus galactomannan"],
+  betaDGlucan: ["beta d glucan", "fungitell"],
+  cryptococcalAg: ["cryptococcal antigen", "crag test"],
+  cmvViralLoad: ["cmv viral load", "cmv pcr", "cytomegalovirus viral load"],
 };
 
 const conceptMap = {
@@ -747,7 +897,7 @@ const criticalElementOptions = [
       "hdl",
       "triglycerides",
       "totalcholesterol",
-      "nonHdl",
+      "nonhdl",
       "apob",
       "lipoproteinA"
     ]
@@ -824,8 +974,14 @@ const criticalElementOptions = [
     items: [
       "custom"
     ]
-  }
+  },
 
+  { group: "Additional Pharmacy Labs", items: ["upcr", "cystatinC", "ck", "lactate", "procalcitonin", "tsat", "pth", "antiXa", "vancomycin", "lithium", "valproicAcid"] },,
+  { group: "Specialty Labs and Microbiology", items: ["phosphorus", "ionizedCalcium", "serumOsmolality", "urineOsmolality", "urineSodium", "betaHydroxybutyrate", "anionGap", "vbg", "abg", "fibrinogen", "ammonia", "lipase", "tacrolimus", "cyclosporine", "phenytoin", "carbamazepine", "theophylline", "acetaminophen", "salicylate", "urineCulture", "sputumCulture", "woundCulture", "susceptibility"] },
+  { group: "Endocrine, Renal, ID and Pharmacogenomics", items: ["freeT4", "freeT3", "tpoAb", "trab", "morningCortisol", "acth", "aldosterone", "renin", "urineAlbumin", "urineProtein24h", "urineCreatinine", "urinePotassium", "urineChloride", "serumKetones", "quantHcg", "antiHbs", "antiHbc", "hcvViralLoad", "hivViralLoad", "cd4", "anc", "reticulocyte", "haptoglobin", "dat", "g6pd", "cyp2c19", "cyp2d6", "cyp2c9", "vkorc1", "hlab5701", "hlab1502", "hlaa3101", "tpmt", "nudt15", "dpyd", "slco1b1"] },
+  { group: "Nutrition, Renal and Immunology", items: ["urineCalcium", "urineCalcium24h", "fena", "feurea", "serumUrea", "urineUreaNitrogen", "prealbumin", "zinc", "copper", "ceruloplasmin", "vitaminA", "vitaminE", "thiamine", "mma", "homocysteine", "freeLightChains", "spep", "upep", "igg", "iga", "igm", "c3", "c4", "antiDsDna", "ana"] },
+  { group: "Rheumatology, Infectious Disease and Coagulation", items: ["rf", "antiCcp", "antiSmith", "antiRnp", "antiSsa", "antiSsb", "antiScl70", "antiCentromere", "anca", "antiGbm", "quantiferonTb", "tst", "mrsaNasalPcr", "respViralPcr", "influenzaPcr", "sarsCov2Pcr", "cdiffNaat", "cdiffToxin", "legionellaUrineAg", "pneumococcalUrineAg", "hsTroponin", "hsCrp", "factorViii", "vwfAntigen", "vwfActivity"] },
+  { group: "Rheumatology, Infectious Disease and Coagulation", items: ["cea", "afp", "ca125", "ca199", "beta2Microglobulin", "freePsa", "estradiol", "progesterone", "totalTestosterone", "freeTestosterone", "lh", "fsh", "prolactin", "shbg", "igf1", "ttgIga", "fecalCalprotectin", "fobt", "fit", "hpyloriStool", "hpyloriBreath", "galactomannan", "betaDGlucan", "cryptococcalAg", "cmvViralLoad"] }
 ];
 
 const criticalElementLabels = {
@@ -873,7 +1029,7 @@ const criticalElementLabels = {
   hdl: "HDL",
   triglycerides: "Triglycerides",
   totalcholesterol: "Total Cholesterol",
-  nonHdl: "Non-HDL Cholesterol",
+  nonhdl: "Non-HDL Cholesterol",
   apob: "ApoB",
   lipoproteinA: "Lipoprotein(a)",
 
@@ -917,8 +1073,158 @@ const criticalElementLabels = {
   hcg: "β-hCG",
   ldh: "LDH",
   uricAcid: "Uric Acid",
-  dDimer: "D-Dimer"
-
+  dDimer: "D-Dimer",
+  // Additional pharmacy laboratory labels
+  upcr: "Urine Protein-to-Creatinine Ratio",
+  cystatinC: "Cystatin C",
+  ck: "Creatine Kinase (CK)",
+  lactate: "Serum Lactate",
+  procalcitonin: "Procalcitonin",
+  tsat: "Transferrin Saturation (TSAT)",
+  pth: "Parathyroid Hormone (PTH)",
+  antiXa: "Anti-Xa Level",
+  vancomycin: "Vancomycin Concentration",
+  lithium: "Lithium Concentration",
+  valproicAcid: "Valproic Acid Concentration",
+  // Specialty laboratory labels
+  phosphorus: "Phosphorus (Phosphate)",
+  ionizedCalcium: "Ionized Calcium",
+  serumOsmolality: "Serum Osmolality",
+  urineOsmolality: "Urine Osmolality",
+  urineSodium: "Urine Sodium",
+  betaHydroxybutyrate: "Beta-Hydroxybutyrate",
+  anionGap: "Anion Gap",
+  vbg: "Venous Blood Gas (VBG)",
+  abg: "Arterial Blood Gas (ABG)",
+  fibrinogen: "Fibrinogen",
+  ammonia: "Ammonia",
+  lipase: "Lipase",
+  tacrolimus: "Tacrolimus Concentration",
+  cyclosporine: "Cyclosporine Concentration",
+  phenytoin: "Phenytoin Concentration",
+  carbamazepine: "Carbamazepine Concentration",
+  theophylline: "Theophylline Concentration",
+  acetaminophen: "Acetaminophen Concentration",
+  salicylate: "Salicylate Concentration",
+  urineCulture: "Urine Culture Results",
+  sputumCulture: "Respiratory/Sputum Culture",
+  woundCulture: "Wound Culture",
+  susceptibility: "Antimicrobial Susceptibility / MIC",
+  // Additional laboratory labels
+  freeT4: "Free T4",
+  freeT3: "Free T3",
+  tpoAb: "Thyroid Peroxidase Antibodies (TPOAb)",
+  trab: "TSH Receptor Antibodies (TRAb)",
+  morningCortisol: "Morning Cortisol",
+  acth: "ACTH",
+  aldosterone: "Aldosterone",
+  renin: "Plasma Renin Activity",
+  urineAlbumin: "Urine Albumin",
+  urineProtein24h: "24-Hour Urine Protein",
+  urineCreatinine: "Urine Creatinine",
+  urinePotassium: "Urine Potassium",
+  urineChloride: "Urine Chloride",
+  serumKetones: "Serum Ketones",
+  quantHcg: "Quantitative Serum beta-hCG",
+  antiHbs: "Hepatitis B Surface Antibody (anti-HBs)",
+  antiHbc: "Hepatitis B Core Antibody (anti-HBc)",
+  hcvViralLoad: "Hepatitis C Viral Load",
+  hivViralLoad: "HIV Viral Load",
+  cd4: "CD4 Count",
+  anc: "Absolute Neutrophil Count (ANC)",
+  reticulocyte: "Reticulocyte Count",
+  haptoglobin: "Haptoglobin",
+  dat: "Direct Antiglobulin Test (DAT)",
+  g6pd: "G6PD Activity",
+  cyp2c19: "CYP2C19 Phenotype",
+  cyp2d6: "CYP2D6 Phenotype",
+  cyp2c9: "CYP2C9 Genotype",
+  vkorc1: "VKORC1 Genotype",
+  hlab5701: "HLA-B*57:01",
+  hlab1502: "HLA-B*15:02",
+  hlaa3101: "HLA-A*31:01",
+  tpmt: "TPMT Activity / Genotype",
+  nudt15: "NUDT15 Genotype",
+  dpyd: "DPYD Activity Score",
+  slco1b1: "SLCO1B1 Phenotype",
+  // Additional laboratory labels
+  urineCalcium: "Urine Calcium",
+  urineCalcium24h: "24-Hour Urine Calcium",
+  fena: "Fractional Excretion of Sodium (FENa)",
+  feurea: "Fractional Excretion of Urea (FEUrea)",
+  serumUrea: "Serum Urea",
+  urineUreaNitrogen: "Urine Urea Nitrogen",
+  prealbumin: "Prealbumin (Transthyretin)",
+  zinc: "Zinc",
+  copper: "Copper",
+  ceruloplasmin: "Ceruloplasmin",
+  vitaminA: "Vitamin A (Retinol)",
+  vitaminE: "Vitamin E (Alpha-Tocopherol)",
+  thiamine: "Thiamine (Vitamin B1)",
+  mma: "Methylmalonic Acid (MMA)",
+  homocysteine: "Homocysteine",
+  freeLightChains: "Serum Free Light Chains",
+  spep: "Serum Protein Electrophoresis (SPEP)",
+  upep: "Urine Protein Electrophoresis (UPEP)",
+  igg: "Immunoglobulin G (IgG)",
+  iga: "Immunoglobulin A (IgA)",
+  igm: "Immunoglobulin M (IgM)",
+  c3: "Complement C3",
+  c4: "Complement C4",
+  antiDsDna: "Anti-dsDNA Antibodies",
+  ana: "Antinuclear Antibodies (ANA)",
+  // Rheumatology, ID and coagulation labels
+  rf: "Rheumatoid Factor (RF)",
+  antiCcp: "Anti-CCP Antibodies",
+  antiSmith: "Anti-Smith Antibodies",
+  antiRnp: "Anti-RNP Antibodies",
+  antiSsa: "Anti-SSA/Ro Antibodies",
+  antiSsb: "Anti-SSB/La Antibodies",
+  antiScl70: "Anti-Scl-70 Antibodies",
+  antiCentromere: "Anti-Centromere Antibodies",
+  anca: "ANCA Testing",
+  antiGbm: "Anti-GBM Antibodies",
+  quantiferonTb: "QuantiFERON-TB Gold",
+  tst: "Tuberculin Skin Test (TST)",
+  mrsaNasalPcr: "MRSA Nasal PCR",
+  respViralPcr: "Respiratory Viral PCR Panel",
+  influenzaPcr: "Influenza A/B PCR",
+  sarsCov2Pcr: "SARS-CoV-2 PCR",
+  cdiffNaat: "C. difficile NAAT",
+  cdiffToxin: "C. difficile Toxin Assay",
+  legionellaUrineAg: "Urinary Legionella Antigen",
+  pneumococcalUrineAg: "Urinary Pneumococcal Antigen",
+  hsTroponin: "High-Sensitivity Troponin",
+  hsCrp: "High-Sensitivity CRP",
+  factorViii: "Factor VIII Activity",
+  vwfAntigen: "von Willebrand Factor Antigen",
+  vwfActivity: "von Willebrand Factor Activity",
+  // Rheumatology, ID and coagulation labels
+  cea: "Carcinoembryonic Antigen (CEA)",
+  afp: "Alpha-Fetoprotein (AFP)",
+  ca125: "CA-125",
+  ca199: "CA 19-9",
+  beta2Microglobulin: "Beta-2 Microglobulin",
+  freePsa: "Free PSA",
+  estradiol: "Estradiol",
+  progesterone: "Progesterone",
+  totalTestosterone: "Total Testosterone",
+  freeTestosterone: "Free Testosterone",
+  lh: "Luteinizing Hormone (LH)",
+  fsh: "Follicle-Stimulating Hormone (FSH)",
+  prolactin: "Prolactin",
+  shbg: "Sex Hormone-Binding Globulin (SHBG)",
+  igf1: "Insulin-Like Growth Factor 1 (IGF-1)",
+  ttgIga: "Tissue Transglutaminase IgA",
+  fecalCalprotectin: "Fecal Calprotectin",
+  fobt: "Fecal Occult Blood Test (FOBT)",
+  fit: "Fecal Immunochemical Test (FIT)",
+  hpyloriStool: "H. pylori Stool Antigen",
+  hpyloriBreath: "H. pylori Urea Breath Test",
+  galactomannan: "Galactomannan Antigen",
+  betaDGlucan: "Beta-D-Glucan",
+  cryptococcalAg: "Cryptococcal Antigen",
+  cmvViralLoad: "CMV Viral Load",
 };
 
 let currentCase = null;
@@ -1584,6 +1890,19 @@ function normalizeCriticalElementKey(key) {
     hba1c: "a1c",
     hemoglobina1c: "a1c",
 
+    urineproteintocreatinineratio: "upcr",
+    urinealbumintocreatinineratio: "uacr",
+    cystatinc: "cystatinC",
+    creatinekinase: "ck",
+    creatinephosphokinase: "ck",
+    lacticacid: "lactate",
+    transferrinsaturation: "tsat",
+    parathyroidhormone: "pth",
+    antixa: "antiXa",
+    vancomycinlevel: "vancomycin",
+    lithiumlevel: "lithium",
+    valproate: "valproicAcid",
+    valproicacid: "valproicAcid",
     // Lipids
     totalcholesterol: "totalcholesterol",
     nonhdl: "nonhdl",
@@ -3891,7 +4210,8 @@ else if (
             const normalizedLabName = k.toLowerCase().trim();
 
 return (
-  normalizedLabName === labKey.toLowerCase()
+  normalizeCriticalElementKey(k) === normalizeCriticalElementKey(labKey)
+  || normalizedLabName === labKey.toLowerCase()
   ||
   masterLabMap[labKey].some(term =>
     normalizedLabName.includes(
@@ -3912,7 +4232,7 @@ return (
   if (matchedLabs.length > 0) {
 
     const newLabs = matchedLabs.filter(lab =>
-      !sessionData.requestedElements.has(lab.toLowerCase().trim())
+      !sessionData.requestedElements.has(normalizeCriticalElementKey(lab))
     );
 
     // ✅ ALL already requested
@@ -3932,12 +4252,20 @@ return (
 
         const labData = currentCase.labs[lab];
         let labOutput = "";
+        const safeLab = escapeFacultyHtml(lab);
+        const safeValue = value => escapeFacultyHtml(value === null || value === undefined ? "" : value);
+        const displayValue = value => {
+          if (Array.isArray(value)) return value.map(displayValue).join("; ");
+          if (value && typeof value === "object") return Object.entries(value)
+            .map(([name, item]) => safeValue(name) + ": " + displayValue(item)).join("; ");
+          return safeValue(value);
+        };
 
 if (typeof labData === "object" && labData !== null) {
 
   labOutput += `
     <div class="bg-gray-800 p-2 rounded mt-1">
-      <strong>${lab}:</strong> ${labData.current}
+      <strong>${safeLab}:</strong> ${displayValue(labData.current ?? labData.result ?? labData)}
     </div>
   `;
 
@@ -3945,7 +4273,7 @@ if (typeof labData === "object" && labData !== null) {
 
     const trend = labData.history.map(h => `
       <div class="text-sm text-gray-300 ml-2">
-        ${h.value} (${h.date})
+        ${displayValue(h.value)} (${safeValue(h.date)})
       </div>
     `).join("");
 
@@ -3960,7 +4288,7 @@ if (typeof labData === "object" && labData !== null) {
 
 else {
           // fallback
-          labOutput += `<strong>${lab}:</strong> ${labData}`;
+          labOutput += `<strong>${safeLab}:</strong> ${displayValue(labData)}`;
         }
 
         return labOutput;
@@ -3976,7 +4304,7 @@ else {
 
       // ✅ mark AFTER showing
       newLabs.forEach(lab => {
-        sessionData.requestedElements.add(lab.toLowerCase().trim());
+        sessionData.requestedElements.add(normalizeCriticalElementKey(lab));
       });
     }
   }
@@ -4421,9 +4749,7 @@ function isCriticalElementAvailable(
 ) {
 
   const normalizedKey =
-    String(key || "")
-      .trim()
-      .toLowerCase();
+    normalizeCriticalElementKey(key);
 
   const labs =
     caseData.labs || {};
@@ -4435,9 +4761,7 @@ function isCriticalElementAvailable(
   const normalizedLabKeys =
     Object.keys(labs).map(
       labKey =>
-        String(labKey)
-          .trim()
-          .toLowerCase()
+        normalizeCriticalElementKey(labKey)
   );
 
   if (
@@ -5816,7 +6140,9 @@ const labOptions = [
   { value: "hdl", label: "HDL Cholesterol" },
   { value: "triglycerides", label: "Triglycerides" },
   { value: "totalcholesterol", label: "Total Cholesterol" },
-  { value: "nonHdl", label: "Non-HDL Cholesterol" },
+  { value: "nonhdl", label: "Non-HDL Cholesterol" },
+  { value: "esr", label: "Erythrocyte Sedimentation Rate (ESR)" },
+  { value: "crp", label: "C-Reactive Protein (CRP)" },
   { value: "apob", label: "Apolipoprotein B" },
 
   { value: "a1c", label: "Hemoglobin A1c" },
@@ -5837,7 +6163,163 @@ const labOptions = [
   { value: "uacr", label: "Urine Albumin-Creatinine Ratio" },
   { value: "hcg", label: "beta-hCG (Pregnancy Test)" },
 
-  { value: "__custom__", label: "Custom Lab or Diagnostic..." }
+  { value: "__custom__", label: "Custom Lab or Diagnostic..." },
+
+  // Additional pharmacy laboratory tests
+  { value: "upcr", label: "Urine Protein-to-Creatinine Ratio" },
+  { value: "cystatinC", label: "Cystatin C" },
+  { value: "ck", label: "Creatine Kinase (CK)" },
+  { value: "lactate", label: "Serum Lactate" },
+  { value: "procalcitonin", label: "Procalcitonin" },
+  { value: "tsat", label: "Transferrin Saturation (TSAT)" },
+  { value: "vitaminD", label: "25-Hydroxyvitamin D" },
+  { value: "pth", label: "Parathyroid Hormone (PTH)" },
+  { value: "uricAcid", label: "Serum Uric Acid" },
+  { value: "antiXa", label: "Anti-Xa Level" },
+  { value: "vancomycin", label: "Vancomycin Concentration" },
+  { value: "lithium", label: "Lithium Concentration" },
+  { value: "valproicAcid", label: "Valproic Acid Concentration" },
+  // Specialty, critical-care and microbiology results
+  { value: "phosphorus", label: "Phosphorus (Phosphate)" },
+  { value: "ionizedCalcium", label: "Ionized Calcium" },
+  { value: "serumOsmolality", label: "Serum Osmolality" },
+  { value: "urineOsmolality", label: "Urine Osmolality" },
+  { value: "urineSodium", label: "Urine Sodium" },
+  { value: "betaHydroxybutyrate", label: "Beta-Hydroxybutyrate" },
+  { value: "anionGap", label: "Anion Gap" },
+  { value: "vbg", label: "Venous Blood Gas (VBG)" },
+  { value: "abg", label: "Arterial Blood Gas (ABG)" },
+  { value: "fibrinogen", label: "Fibrinogen" },
+  { value: "ammonia", label: "Ammonia" },
+  { value: "lipase", label: "Lipase" },
+  { value: "tacrolimus", label: "Tacrolimus Concentration" },
+  { value: "cyclosporine", label: "Cyclosporine Concentration" },
+  { value: "phenytoin", label: "Phenytoin Concentration" },
+  { value: "carbamazepine", label: "Carbamazepine Concentration" },
+  { value: "theophylline", label: "Theophylline Concentration" },
+  { value: "acetaminophen", label: "Acetaminophen Concentration" },
+  { value: "salicylate", label: "Salicylate Concentration" },
+  { value: "cultures", label: "Blood Culture Results" },
+  { value: "urineCulture", label: "Urine Culture Results" },
+  { value: "sputumCulture", label: "Respiratory/Sputum Culture" },
+  { value: "woundCulture", label: "Wound Culture" },
+  { value: "susceptibility", label: "Antimicrobial Susceptibility / MIC" },
+  // Endocrine, renal, ID, hematology and pharmacogenomics
+  { value: "freeT4", label: "Free T4" },
+  { value: "freeT3", label: "Free T3" },
+  { value: "tpoAb", label: "Thyroid Peroxidase Antibodies (TPOAb)" },
+  { value: "trab", label: "TSH Receptor Antibodies (TRAb)" },
+  { value: "morningCortisol", label: "Morning Cortisol" },
+  { value: "acth", label: "ACTH" },
+  { value: "aldosterone", label: "Aldosterone" },
+  { value: "renin", label: "Plasma Renin Activity" },
+  { value: "urineAlbumin", label: "Urine Albumin" },
+  { value: "urineProtein24h", label: "24-Hour Urine Protein" },
+  { value: "urineCreatinine", label: "Urine Creatinine" },
+  { value: "urinePotassium", label: "Urine Potassium" },
+  { value: "urineChloride", label: "Urine Chloride" },
+  { value: "serumKetones", label: "Serum Ketones" },
+  { value: "quantHcg", label: "Quantitative Serum beta-hCG" },
+  { value: "antiHbs", label: "Hepatitis B Surface Antibody (anti-HBs)" },
+  { value: "antiHbc", label: "Hepatitis B Core Antibody (anti-HBc)" },
+  { value: "hcvViralLoad", label: "Hepatitis C Viral Load" },
+  { value: "hivViralLoad", label: "HIV Viral Load" },
+  { value: "cd4", label: "CD4 Count" },
+  { value: "anc", label: "Absolute Neutrophil Count (ANC)" },
+  { value: "reticulocyte", label: "Reticulocyte Count" },
+  { value: "haptoglobin", label: "Haptoglobin" },
+  { value: "dat", label: "Direct Antiglobulin Test (DAT)" },
+  { value: "g6pd", label: "G6PD Activity" },
+  { value: "cyp2c19", label: "CYP2C19 Phenotype" },
+  { value: "cyp2d6", label: "CYP2D6 Phenotype" },
+  { value: "cyp2c9", label: "CYP2C9 Genotype" },
+  { value: "vkorc1", label: "VKORC1 Genotype" },
+  { value: "hlab5701", label: "HLA-B*57:01" },
+  { value: "hlab1502", label: "HLA-B*15:02" },
+  { value: "hlaa3101", label: "HLA-A*31:01" },
+  { value: "tpmt", label: "TPMT Activity / Genotype" },
+  { value: "nudt15", label: "NUDT15 Genotype" },
+  { value: "dpyd", label: "DPYD Activity Score" },
+  { value: "slco1b1", label: "SLCO1B1 Phenotype" },
+  // Nutrition, renal indices, immunology and hematology
+  { value: "urineCalcium", label: "Urine Calcium" },
+  { value: "urineCalcium24h", label: "24-Hour Urine Calcium" },
+  { value: "fena", label: "Fractional Excretion of Sodium (FENa)" },
+  { value: "feurea", label: "Fractional Excretion of Urea (FEUrea)" },
+  { value: "serumUrea", label: "Serum Urea" },
+  { value: "urineUreaNitrogen", label: "Urine Urea Nitrogen" },
+  { value: "prealbumin", label: "Prealbumin (Transthyretin)" },
+  { value: "zinc", label: "Zinc" },
+  { value: "copper", label: "Copper" },
+  { value: "ceruloplasmin", label: "Ceruloplasmin" },
+  { value: "vitaminA", label: "Vitamin A (Retinol)" },
+  { value: "vitaminE", label: "Vitamin E (Alpha-Tocopherol)" },
+  { value: "thiamine", label: "Thiamine (Vitamin B1)" },
+  { value: "mma", label: "Methylmalonic Acid (MMA)" },
+  { value: "homocysteine", label: "Homocysteine" },
+  { value: "freeLightChains", label: "Serum Free Light Chains" },
+  { value: "spep", label: "Serum Protein Electrophoresis (SPEP)" },
+  { value: "upep", label: "Urine Protein Electrophoresis (UPEP)" },
+  { value: "igg", label: "Immunoglobulin G (IgG)" },
+  { value: "iga", label: "Immunoglobulin A (IgA)" },
+  { value: "igm", label: "Immunoglobulin M (IgM)" },
+  { value: "c3", label: "Complement C3" },
+  { value: "c4", label: "Complement C4" },
+  { value: "antiDsDna", label: "Anti-dsDNA Antibodies" },
+  { value: "ana", label: "Antinuclear Antibodies (ANA)" },
+  // Rheumatology, infectious disease, cardiac and coagulation testing
+  { value: "rf", label: "Rheumatoid Factor (RF)" },
+  { value: "antiCcp", label: "Anti-CCP Antibodies" },
+  { value: "antiSmith", label: "Anti-Smith Antibodies" },
+  { value: "antiRnp", label: "Anti-RNP Antibodies" },
+  { value: "antiSsa", label: "Anti-SSA/Ro Antibodies" },
+  { value: "antiSsb", label: "Anti-SSB/La Antibodies" },
+  { value: "antiScl70", label: "Anti-Scl-70 Antibodies" },
+  { value: "antiCentromere", label: "Anti-Centromere Antibodies" },
+  { value: "anca", label: "ANCA Testing" },
+  { value: "antiGbm", label: "Anti-GBM Antibodies" },
+  { value: "quantiferonTb", label: "QuantiFERON-TB Gold" },
+  { value: "tst", label: "Tuberculin Skin Test (TST)" },
+  { value: "mrsaNasalPcr", label: "MRSA Nasal PCR" },
+  { value: "respViralPcr", label: "Respiratory Viral PCR Panel" },
+  { value: "influenzaPcr", label: "Influenza A/B PCR" },
+  { value: "sarsCov2Pcr", label: "SARS-CoV-2 PCR" },
+  { value: "cdiffNaat", label: "C. difficile NAAT" },
+  { value: "cdiffToxin", label: "C. difficile Toxin Assay" },
+  { value: "legionellaUrineAg", label: "Urinary Legionella Antigen" },
+  { value: "pneumococcalUrineAg", label: "Urinary Pneumococcal Antigen" },
+  { value: "hsTroponin", label: "High-Sensitivity Troponin" },
+  { value: "hsCrp", label: "High-Sensitivity CRP" },
+  { value: "factorViii", label: "Factor VIII Activity" },
+  { value: "vwfAntigen", label: "von Willebrand Factor Antigen" },
+  { value: "vwfActivity", label: "von Willebrand Factor Activity" },
+  // Rheumatology, infectious disease, cardiac and coagulation testing
+  { value: "cea", label: "Carcinoembryonic Antigen (CEA)" },
+  { value: "afp", label: "Alpha-Fetoprotein (AFP)" },
+  { value: "ca125", label: "CA-125" },
+  { value: "ca199", label: "CA 19-9" },
+  { value: "beta2Microglobulin", label: "Beta-2 Microglobulin" },
+  { value: "freePsa", label: "Free PSA" },
+  { value: "estradiol", label: "Estradiol" },
+  { value: "progesterone", label: "Progesterone" },
+  { value: "totalTestosterone", label: "Total Testosterone" },
+  { value: "freeTestosterone", label: "Free Testosterone" },
+  { value: "lh", label: "Luteinizing Hormone (LH)" },
+  { value: "fsh", label: "Follicle-Stimulating Hormone (FSH)" },
+  { value: "prolactin", label: "Prolactin" },
+  { value: "shbg", label: "Sex Hormone-Binding Globulin (SHBG)" },
+  { value: "igf1", label: "Insulin-Like Growth Factor 1 (IGF-1)" },
+  { value: "ttgIga", label: "Tissue Transglutaminase IgA" },
+  { value: "fecalCalprotectin", label: "Fecal Calprotectin" },
+  { value: "fobt", label: "Fecal Occult Blood Test (FOBT)" },
+  { value: "fit", label: "Fecal Immunochemical Test (FIT)" },
+  { value: "hpyloriStool", label: "H. pylori Stool Antigen" },
+  { value: "hpyloriBreath", label: "H. pylori Urea Breath Test" },
+  { value: "galactomannan", label: "Galactomannan Antigen" },
+  { value: "betaDGlucan", label: "Beta-D-Glucan" },
+  { value: "cryptococcalAg", label: "Cryptococcal Antigen" },
+  { value: "cmvViralLoad", label: "CMV Viral Load" },
+  { value: "cpeptide", label: "C-Peptide (including fasting)" },
 ];
   
 function addLabRow() {
