@@ -233,7 +233,7 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
   <strong>Development environment only.</strong>
   Faculty authentication and case listings are connected to Supabase.
   Draft editing, saving, and collaboration are in development testing.
-  Publishing and playlists are not connected.
+  Publishing is connected; private faculty playlists are in development testing.
   Use fictional cases only.
 </div>
 
@@ -362,6 +362,30 @@ footer span:first-child { color: #e2e8f0; font-weight: 700; }
     <button type="button" id="refreshButton">Refresh cases</button>
   </div>
 
+  <!-- STEP 68D: PRIVATE FACULTY PLAYLISTS -->
+  <section class="card" id="playlistPanel" aria-labelledby="playlistHeading">
+    <h2 id="playlistHeading">My Playlists</h2>
+    <p class="muted">Organize your own cases. Playlists are private to you and do not publish cases or appear in the learner application.</p>
+    <label for="newPlaylistName">Playlist name</label>
+    <input id="newPlaylistName" maxlength="160" placeholder="e.g., Ambulatory Care Rotation">
+    <label for="newPlaylistDescription">Description (optional)</label>
+    <input id="newPlaylistDescription" maxlength="500" placeholder="Course, rotation, or topic">
+    <div class="actions">
+      <button id="createPlaylistButton" type="button" class="primary">Create playlist</button>
+      <button id="refreshPlaylistsButton" type="button">Refresh playlists</button>
+    </div>
+    <p id="playlistMessage" class="muted" role="status" aria-live="polite"></p>
+    <div id="playlistList"></div>
+  </section>
+
+  <section class="card hidden" id="playlistSharePanel">
+    <h2>Share Playlist</h2><p id="playlistShareTitle"></p>
+    <p class="muted">Sharing does not grant access to private case drafts. Editors can add their own cases, remove playlist entries, and reorder. Case draft access is separate.</p>
+    <label for="playlistShareEmail">Faculty email</label><input id="playlistShareEmail" type="email">
+    <label for="playlistShareRole">Role</label><select id="playlistShareRole"><option value="viewer">Viewer</option><option value="editor">Editor (manage playlist items)</option></select>
+    <div class="actions"><button id="playlistInvite" type="button">Share</button><button id="playlistRefresh" type="button">Refresh access</button><button id="playlistClose" type="button">Close</button></div>
+    <p id="playlistShareStatus" role="status" aria-live="polite"></p><div id="playlistPeople"></div>
+  </section>
   <!-- CREATE DRAFT -->
 
   <section class="card hidden" id="createPanel">
@@ -1276,6 +1300,8 @@ async function run(fn) {
     if (!Array.isArray(rows)) {
       throw Error('Unexpected case response.');
     }
+
+    await loadPlaylists();
 
 const searchText = (
   $('workspaceCaseSearch')?.value || ''
@@ -3162,6 +3188,173 @@ clearRevisionConflict();
     })
   );
 
+  // ==================================================
+  // STEP 68D: PRIVATE PLAYLISTS (faculty only)
+  // ==================================================
+  const playlistStatus = text => { $('playlistMessage').textContent = text; };
+  const playlistButton = (text, handler) => {
+    const b = make('button', text);
+    b.type = 'button';
+    b.addEventListener('click', () => run(handler));
+    return b;
+  };
+
+  async function loadPlaylists() {
+    if (!token || !user) return;
+    const playlists = await request('/rest/v1/case_playlists?select=id,name,description,created_at,owner_id,learner_visible&order=created_at.desc');
+    const list = $('playlistList');
+    list.replaceChildren();
+    if (!playlists.length) {
+      list.append(make('p', 'No playlists yet. Create one above.', 'muted'));
+      return;
+    }
+    const memberships = await request('/rest/v1/case_playlist_collaborators?select=playlist_id,role&user_id=eq.' + encodeURIComponent(user.id));
+    const editableIds = new Set(memberships.filter(m => m.role === 'editor').map(m => m.playlist_id));
+    for (const p of playlists) {
+      const canManageItems = p.owner_id === user.id || editableIds.has(p.id);
+      const card = make('div', undefined, 'card');
+      const isOwner = p.owner_id === user.id;
+      const heading = make('h3', p.name + (isOwner ? '' : ' (Shared with me)'));
+      card.append(heading, make('p', p.description || 'No description', 'muted'));
+      const items = await request('/rest/v1/case_playlist_items?select=id,case_id,position&playlist_id=eq.' + encodeURIComponent(p.id) + '&order=position.asc,added_at.asc');
+      const cases = await request('/rest/v1/cases?select=id,title,status,owner_id&owner_id=eq.' + encodeURIComponent(user.id) + '&order=title.asc&limit=1000');
+      const byId = new Map(cases.map(c => [c.id, c]));
+      const itemList = make('div');
+      for (const [index, item] of items.entries()) {
+        const row = make('div', undefined, 'actions');
+        row.append(make('span', (index + 1) + '. ' + (byId.get(item.case_id)?.title || 'Unavailable case')));
+        if (canManageItems && index > 0) row.append(playlistButton('Move up', async () => {
+          await rpc('move_playlist_case_up', {p_playlist_id:p.id,p_item_id:item.id});
+          await loadPlaylists();
+        }));
+        if (canManageItems) row.append(playlistButton('Remove', async () => {
+          await rpc('remove_playlist_case',{p_playlist_id:p.id,p_item_id:item.id});
+          await loadPlaylists();
+        }));
+        itemList.append(row);
+      }
+      card.append(itemList);
+      const eligible = canManageItems ? cases.filter(c => !items.some(i => i.case_id === c.id)) : [];
+      if (eligible.length) {
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', 'Choose a case for ' + p.name);
+        for (const c of eligible) {
+          const option = document.createElement('option');
+          option.value = c.id;
+          option.textContent = c.title + (c.status === 'published' ? ' (Published)' : ' (Draft)');
+          select.append(option);
+        }
+        const add = playlistButton('Add case', async () => {
+          await rpc('add_playlist_case',{p_playlist_id:p.id,p_case_id:select.value});
+          await loadPlaylists();
+        });
+        card.append(select, add);
+      }
+      const rename = playlistButton('Edit name/description', async () => {
+        const name = prompt('Playlist name', p.name);
+        if (name === null) return;
+        if (!name.trim() || name.trim().length > 160) throw Error('Playlist name must be 1-160 characters.');
+        const description = prompt('Description', p.description || '');
+        if (description === null) return;
+        await request('/rest/v1/case_playlists?id=eq.' + encodeURIComponent(p.id), {
+          method: 'PATCH', body: JSON.stringify({name:name.trim(), description})
+        });
+        await loadPlaylists();
+      });
+      const del = playlistButton('Delete playlist', async () => {
+        if (!confirm('Delete playlist "' + p.name + '"? Cases will not be deleted.')) return;
+        await request('/rest/v1/case_playlists?id=eq.' + encodeURIComponent(p.id), {method:'DELETE'});
+        await loadPlaylists();
+      });
+      if (isOwner) {
+        card.append(rename, del);
+        card.append(playlistButton('Share Playlist', async () => openPlaylistShare(p)));
+        const visibility = document.createElement('label');
+        visibility.style.display = 'flex';
+        visibility.style.alignItems = 'center';
+        visibility.style.gap = '8px';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.style.width = 'auto';
+        checkbox.checked = p.learner_visible === true;
+        visibility.append(checkbox, document.createTextNode('Visible to learners (published cases only)'));
+        checkbox.addEventListener('change', () => run(async () => {
+          const requested = checkbox.checked;
+          if (requested && !confirm('Make this playlist visible to learners? Only published cases will appear.')) {
+            checkbox.checked = false; return;
+          }
+          try {
+            await rpc('set_playlist_learner_visibility', {p_playlist_id:p.id,p_visible:requested});
+            await loadPlaylists();
+          } catch (error) {checkbox.checked = !requested;throw error;}
+        }));
+        card.append(visibility);
+      }
+      list.append(card);
+    }
+    playlistStatus('Playlists loaded. Private faculty organization only.');
+  }
+
+  $('createPlaylistButton').addEventListener('click', () => run(async () => {
+    if (!user || !token) throw Error('Sign in first.');
+    const name = $('newPlaylistName').value.trim();
+    const description = $('newPlaylistDescription').value.trim();
+    if (!name || name.length > 160) throw Error('Playlist name must be 1-160 characters.');
+    await request('/rest/v1/case_playlists', {
+      method:'POST', body:JSON.stringify({owner_id:user.id, name, description})
+    });
+    $('newPlaylistName').value = '';
+    $('newPlaylistDescription').value = '';
+    await loadPlaylists();
+    playlistStatus('Playlist created.');
+  }));
+  $('refreshPlaylistsButton').addEventListener('click', () => run(loadPlaylists));
+
+  let selectedPlaylist = null;
+  async function openPlaylistShare(p) {
+    if (p.owner_id !== user?.id) throw Error('Only owner can share.');
+    selectedPlaylist = p;
+    $('playlistShareTitle').textContent = p.name;
+    $('playlistSharePanel').classList.remove('hidden');
+    await refreshPlaylistAccess();
+  }
+  async function refreshPlaylistAccess() {
+    if (!selectedPlaylist) return;
+    const id = selectedPlaylist.id;
+    const people = await rpc('list_playlist_collaborators',{p_playlist_id:id});
+    if (selectedPlaylist?.id !== id) return;
+    const box = $('playlistPeople'); box.replaceChildren();
+    if (!people.length) box.append(make('p','No collaborators yet.'));
+    for (const person of people) {
+      const row=make('div',undefined,'actions');
+      row.append(make('span',person.faculty_email));
+      const role=document.createElement('select');
+      for(const r of ['viewer','editor']) {const o=document.createElement('option');o.value=r;o.textContent=r;role.append(o);}
+      role.value=person.collaboration_role;
+      row.append(role);
+      row.append(playlistButton('Update',async()=>{
+        await rpc('share_playlist_with_faculty',{p_playlist_id:id,p_email:person.faculty_email,p_role:role.value});
+        await refreshPlaylistAccess();
+      }));
+      row.append(playlistButton('Remove',async()=>{
+        if(!confirm('Remove access for '+person.faculty_email+'?'))return;
+        await rpc('remove_playlist_collaborator',{p_playlist_id:id,p_user_id:person.user_id});
+        await refreshPlaylistAccess();
+      }));
+      box.append(row);
+    }
+  }
+  $('playlistInvite').addEventListener('click',()=>run(async()=>{
+    if(!selectedPlaylist)throw Error('Select playlist first.');
+    const email=$('playlistShareEmail').value.trim();
+    if(!email || !$('playlistShareEmail').validity.valid)throw Error('Enter valid email.');
+    await rpc('share_playlist_with_faculty',{p_playlist_id:selectedPlaylist.id,p_email:email,p_role:$('playlistShareRole').value});
+    $('playlistShareEmail').value='';
+    await refreshPlaylistAccess();
+    $('playlistShareStatus').textContent='Shared with '+email;
+  }));
+  $('playlistRefresh').addEventListener('click',()=>run(refreshPlaylistAccess));
+  $('playlistClose').addEventListener('click',()=>{$('playlistSharePanel').classList.add('hidden');selectedPlaylist=null;});
   // ==================================================
   // REFRESH AND VIEW SWITCHING
   // ==================================================
