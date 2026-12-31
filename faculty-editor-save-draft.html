@@ -1599,13 +1599,8 @@ Facilitation guidance:
   Validate Case
 </button>
 
-<button
-  type="button"
-  disabled
-  class="mt-2 w-full cursor-not-allowed rounded bg-gray-600 p-2 opacity-50"
->
-  👁 Preview Case — Coming Soon
-</button>
+<button type="button" id="previewCaseButton" onclick="requestFacultyPreview()" class="emersion-button emersion-button-faculty w-full mt-2">Test as Learner</button>
+<p id="facultyPreviewStatus" class="mt-2 text-sm text-emerald-200" role="status" aria-live="polite"></p>
 </section>
 
   </div>
@@ -13126,5 +13121,30 @@ window.addEventListener('message', (event) => {
 
 });
   
+
+// STEP 76A: Collect current unsaved case for authenticated preview handoff.
+function requestFacultyPreview() {
+  const status = document.getElementById('facultyPreviewStatus');
+  try {
+    if (!draftBridgeLoaded || window.parent === window) {
+      throw Error('Open this case through Faculty Workspace first.');
+    }
+    const caseData = collectCaseDraft();
+    if (!caseData || typeof caseData !== 'object' || Array.isArray(caseData)) {
+      throw Error('Unable to collect case data.');
+    }
+    window.parent.postMessage({type:'emersion-preview-request',caseData},window.location.origin);
+    if (status) status.textContent = 'Preparing learner preview...';
+  } catch (error) {
+    if (status) status.textContent = 'Preview unavailable: ' + error.message;
+  }
+}
+window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.origin !== window.location.origin) return;
+  if (event.data?.type === 'emersion-preview-received') {
+    const status = document.getElementById('facultyPreviewStatus');
+    if (status) status.textContent = 'Preview data received by Faculty Workspace. Interactive learner preview is the next step.';
+  }
+});
 </script></body>
 </html>
