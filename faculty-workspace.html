@@ -1900,10 +1900,7 @@ function makePreviewTable(headers, rows) {
     row.forEach(value => {
       const td = document.createElement('td');
 
-      td.textContent =
-        value === undefined || value === null
-          ? ''
-          : String(value);
+      td.appendChild(readableValue(value));
 
       td.style.padding = '10px';
       td.style.borderBottom = '1px solid #334155';
@@ -1948,6 +1945,66 @@ function addTableSection(title, headers, rows) {
 }
 
     
+  const previewLabels = {
+    name: 'Name', dose: 'Dose', route: 'Route', frequency: 'Frequency',
+    therapyDuration: 'Therapy Duration', lastGiven: 'Last Given',
+    current: 'Current Result', history: 'Previous Results', date: 'Date',
+    value: 'Value', question: 'Question', response: 'Patient Response',
+    keywords: 'Matching Keywords', points: 'Points', feedback: 'Feedback',
+    treatment: 'Treatment', monitoring: 'Monitoring', diagnosis: 'Diagnosis',
+    expected: 'Expected Answer', acceptableAnswers: 'Acceptable Answers'
+  };
+  function friendlyLabel(key) {
+    return previewLabels[key] || String(key)
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+  function readableValue(value, depth = 0) {
+    const holder = document.createElement('div');
+    holder.style.whiteSpace = 'pre-wrap';
+    holder.style.overflowWrap = 'anywhere';
+    if (value === null || value === undefined || value === '') {
+      holder.textContent = 'Not provided';
+    } else if (Array.isArray(value)) {
+      if (!value.length) { holder.textContent = 'None entered'; return holder; }
+      value.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.style.padding = '6px 0';
+        row.style.borderBottom = '1px solid #334155';
+        if (item && typeof item === 'object') {
+          const heading = document.createElement('strong');
+          heading.textContent = 'Item ' + (index + 1);
+          row.append(heading, readableValue(item, depth + 1));
+        } else { row.textContent = String(item); }
+        holder.appendChild(row);
+      });
+    } else if (typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) {
+        const row = document.createElement('div');
+        row.style.padding = '5px 0';
+        const label = document.createElement('strong');
+        label.textContent = friendlyLabel(key) + ': ';
+        row.appendChild(label);
+        if (item !== null && typeof item === 'object') {
+          row.appendChild(readableValue(item, depth + 1));
+        } else {
+          row.appendChild(document.createTextNode(item === null || item === undefined || item === '' ? 'Not provided' : String(item)));
+        }
+        holder.appendChild(row);
+      }
+    } else { holder.textContent = String(value); }
+    return holder;
+  }
+  function formatLabHistory(value) {
+    if (!Array.isArray(value)) return readableValue(value).textContent;
+    return value.map(entry => {
+      if (entry && typeof entry === 'object') {
+        return [entry.date, entry.value].filter(v => v !== undefined && v !== null && v !== '').join(': ');
+      }
+      return String(entry);
+    }).join('; ');
+  }
   function addSection(title, fields, expanded = false) {
 
     const section = document.createElement('details');
@@ -1976,18 +2033,8 @@ function addTableSection(title, headers, rows) {
       const heading = document.createElement('strong');
       heading.textContent = label;
 
-      const content = document.createElement('pre');
-
-      content.style.whiteSpace = 'pre-wrap';
-      content.style.overflowWrap = 'anywhere';
-      content.style.fontFamily = 'inherit';
-      content.style.margin = '5px 0';
-
-      content.textContent =
-        typeof value === 'object'
-          ? JSON.stringify(value, null, 2)
-          : String(value);
-
+      const content = readableValue(value);
+      content.style.marginTop = '5px';
       row.append(heading, content);
       section.appendChild(row);
     }
@@ -2078,7 +2125,7 @@ const labRows = Object.entries(d.labs || {}).map(
       ? value.current || ''
       : value,
     typeof value === 'object'
-      ? JSON.stringify(value.history || [])
+      ? formatLabHistory(value.history || [])
       : ''
   ]
 );
@@ -2115,6 +2162,13 @@ addSection('General Patient Responses', [
     ['Acceptable Diagnoses', d.diagnoses]
   ]);
 
+  const criticalRows = Object.entries(d.criticalElements || {}).map(([key, element]) => [
+    friendlyLabel(key),
+    typeof element === 'object' && element !== null ? (element.points ?? '') : element,
+    typeof element === 'object' && element !== null ? (element.feedback ?? '') : ''
+  ]);
+  addTableSection('Critical Elements and Scoring',
+    ['Critical Element', 'Points', 'Feedback'], criticalRows);
   addSection('Teaching Materials', [
     ['Hints', d.hints],
     ['Teaching Pearls', d.teachingPearls],
