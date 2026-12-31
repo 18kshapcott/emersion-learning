@@ -2529,6 +2529,25 @@ validatedDraft = null;
   });
 
 // =====================================
+
+// STEP 76A: Receive unsaved case data only from the authenticated editor iframe.
+window.addEventListener('message', event => {
+  const frame = $('caseEditorFrame');
+  if (event.origin !== window.location.origin ||
+      event.source !== frame.contentWindow ||
+      event.data?.type !== 'emersion-preview-request') return;
+  if (!token || !user || !activeDraft || saveBusy || revisionConflict) {
+    say('Preview unavailable. Open an accessible draft first.');
+    return;
+  }
+  const caseData = event.data.caseData;
+  if (!caseData || typeof caseData !== 'object' || Array.isArray(caseData)) {
+    say('Preview request contained invalid case data.');
+    return;
+  }
+  say('Preview data received for: ' + String(caseData.displayTitle || 'Untitled case'));
+  frame.contentWindow.postMessage({type:'emersion-preview-received'}, window.location.origin);
+});
 // SAVE DRAFT FROM FACULTY WORKSPACE
 // =====================================
 
