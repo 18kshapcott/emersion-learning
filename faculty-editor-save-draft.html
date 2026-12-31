@@ -1566,6 +1566,34 @@ Facilitation guidance:
 
 </section>
 
+<!-- Step 75A: interface only; no AI calls or case mutation. -->
+<section id="ai-editing-assistant" class="builder-section scroll-mt-24" aria-labelledby="aiEditingTitle">
+  <div class="mb-4">
+    <h3 id="aiEditingTitle" class="builder-section-title">AI Editing Assistant</h3>
+    <p class="builder-section-description">Describe a targeted improvement. Suggestions will require your review before any changes are applied.</p>
+  </div>
+  <div class="space-y-3 rounded-xl border border-slate-600 bg-slate-800 p-4">
+    <label for="aiEditSection" class="block font-semibold">Case section to improve</label>
+    <select id="aiEditSection" class="w-full rounded-lg border border-slate-500 bg-slate-900 p-2 text-slate-100">
+      <option value="">Choose a section</option>
+      <option value="patient">Patient demographics and presentation</option>
+      <option value="history">Medical history and interview responses</option>
+      <option value="medications">Medications and adherence</option>
+      <option value="labs">Laboratory results</option>
+      <option value="assessment">Assessment and treatment plan</option>
+      <option value="scoring">Critical elements and scoring</option>
+    </select>
+    <label for="aiEditInstruction" class="block font-semibold">What should the AI change?</label>
+    <textarea id="aiEditInstruction" rows="3" maxlength="1500" class="w-full rounded-lg border border-slate-500 bg-slate-900 p-3 text-slate-100" placeholder="Example: Suggest three additional interview questions about medication adherence without changing existing answers."></textarea>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="aiEditReviewRequest" class="emersion-button emersion-button-faculty" onclick="reviewAiEditRequest()">Review request</button>
+      <button type="button" class="emersion-button emersion-button-faculty" onclick="clearAiEditRequest()">Clear</button>
+    </div>
+    <div id="aiEditRequestReview" class="hidden rounded-lg border border-slate-500 bg-slate-900 p-3 text-sm" role="status" aria-live="polite"></div>
+    <p class="text-sm text-slate-300">Step 75A only: no AI request is sent and no case fields are changed. Suggestion generation and approval come in later steps.</p>
+  </div>
+</section>
+
 <section
   id="builder-save"
   class="builder-section scroll-mt-24"
@@ -13122,28 +13150,50 @@ window.addEventListener('message', (event) => {
 });
   
 
-// STEP 76A: Collect current unsaved case for authenticated preview handoff.
+// Step 76: Send unsaved case snapshot to authenticated Faculty Workspace.
+
+// Step 75A: local request review only. Does not mutate case data.
+function reviewAiEditRequest() {
+  const section = document.getElementById('aiEditSection');
+  const instruction = document.getElementById('aiEditInstruction');
+  const output = document.getElementById('aiEditRequestReview');
+  output.classList.remove('hidden');
+  output.replaceChildren();
+  if (!section.value || !instruction.value.trim()) {
+    output.textContent = 'Choose a case section and enter an editing instruction.';
+    return;
+  }
+  const heading = document.createElement('strong');
+  heading.textContent = 'Request prepared (not sent)';
+  const detail = document.createElement('p');
+  detail.textContent = section.options[section.selectedIndex].text + ': ' + instruction.value.trim();
+  const note = document.createElement('p');
+  note.textContent = 'AI generation is not connected yet. Your case remains unchanged.';
+  output.append(heading, detail, note);
+}
+function clearAiEditRequest() {
+  document.getElementById('aiEditSection').value = '';
+  document.getElementById('aiEditInstruction').value = '';
+  const output = document.getElementById('aiEditRequestReview');
+  output.replaceChildren();
+  output.classList.add('hidden');
+}
+
 function requestFacultyPreview() {
   const status = document.getElementById('facultyPreviewStatus');
   try {
-    if (!draftBridgeLoaded || window.parent === window) {
-      throw Error('Open this case through Faculty Workspace first.');
-    }
+    if (!draftBridgeLoaded || window.parent === window) throw Error('Open through Faculty Workspace first.');
     const caseData = collectCaseDraft();
-    if (!caseData || typeof caseData !== 'object' || Array.isArray(caseData)) {
-      throw Error('Unable to collect case data.');
-    }
-    window.parent.postMessage({type:'emersion-preview-request',caseData},window.location.origin);
-    if (status) status.textContent = 'Preparing learner preview...';
-  } catch (error) {
-    if (status) status.textContent = 'Preview unavailable: ' + error.message;
-  }
+    if (!caseData || typeof caseData !== 'object' || Array.isArray(caseData)) throw Error('Invalid case data.');
+    window.parent.postMessage({type:'emersion-preview-request',caseData},location.origin);
+    if(status) status.textContent='Opening learner preview...';
+  } catch(err) {if(status)status.textContent='Preview unavailable: '+err.message;}
 }
-window.addEventListener('message', event => {
-  if (event.source !== window.parent || event.origin !== window.location.origin) return;
-  if (event.data?.type === 'emersion-preview-received') {
-    const status = document.getElementById('facultyPreviewStatus');
-    if (status) status.textContent = 'Preview data received by Faculty Workspace. Interactive learner preview is the next step.';
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent || event.origin!==location.origin)return;
+  if(event.data?.type==='emersion-preview-received') {
+    const el=document.getElementById('facultyPreviewStatus');
+    if(el)el.textContent='Preview opened in Faculty Workspace. Unsaved edits are preserved.';
   }
 });
 </script></body>
