@@ -625,6 +625,16 @@ the editable draft.
     </iframe>
   </section>
 
+<!-- Step 76: isolated learner simulation preview -->
+<section id="learnerPreviewPanel" class="card hidden" aria-label="Faculty learner preview">
+  <div class="actions" style="align-items:center;justify-content:space-between">
+    <h2>Test as Learner <span class="badge">Faculty preview</span></h2>
+    <button type="button" id="closeLearnerPreview">Return to Case Builder</button>
+  </div>
+  <p class="muted">Uses your current unsaved edits. This session is not saved, published, or recorded in learner analytics.</p>
+  <p id="learnerPreviewStatus" role="status" aria-live="polite">Loading preview...</p>
+  <iframe id="learnerPreviewFrame" title="Faculty-only learner simulation" style="width:100%;height:900px;border:1px solid #475569;border-radius:8px" referrerpolicy="no-referrer"></iframe>
+</section>
 <!-- CASE LIBRARY SEARCH AND FILTERS -->
 <section class="card" aria-label="Case library filters">
 
@@ -641,16 +651,32 @@ the editable draft.
     autocomplete="off"
   >
 
-  <label for="workspaceStatusFilter">
-    Case status
-  </label>
-
-  <select id="workspaceStatusFilter">
-    <option value="all">All statuses</option>
-    <option value="published">Published</option>
-    <option value="draft">Draft</option>
-  </select>
-
+  <div class="grid">
+    <div>
+      <label for="workspaceStatusFilter">Case status</label>
+      <select id="workspaceStatusFilter">
+        <option value="all">All statuses</option>
+        <option value="published">Published</option>
+        <option value="draft">Draft</option>
+      </select>
+    </div>
+    <div>
+      <label for="workspaceTopicFilter">Clinical topic</label>
+      <select id="workspaceTopicFilter"><option value="all">All topics</option></select>
+      <label for="workspaceSort">Sort cases</label>
+      <select id="workspaceSort">
+        <option value="updated_desc">Recently modified</option>
+        <option value="updated_asc">Oldest modified</option>
+        <option value="title_asc">Title A to Z</option>
+        <option value="title_desc">Title Z to A</option>
+        <option value="status">Published first</option>
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button type="button" id="clearWorkspaceFilters">Clear filters</button>
+    <span id="workspaceFilterCount" class="muted" role="status" aria-live="polite"></span>
+  </div>
 </section>
   
   <h2 id="listTitle">My Cases</h2>
@@ -1285,6 +1311,46 @@ async function run(fn) {
   // CASE LISTING
   // ==================================================
 
+  // Optional library metadata. Only records permitted by Supabase RLS are used.
+  let libraryDetails = new Map();
+  let libraryPlaylists = new Map();
+  async function refreshLibraryDetails(rows) {
+    libraryDetails = new Map();
+    libraryPlaylists = new Map();
+    try {
+      const versions = await request('/rest/v1/case_versions?select=case_id,case_data,created_at&order=created_at.desc&limit=500');
+      for (const v of (Array.isArray(versions) ? versions : [])) {
+        if (!libraryDetails.has(v.case_id) && v.case_data && typeof v.case_data === 'object') libraryDetails.set(v.case_id, v.case_data);
+      }
+    } catch (err) { console.warn('Optional case metadata unavailable:', err); }
+    try {
+      const playlists = await request('/rest/v1/case_playlists?select=id,name&limit=500');
+      const items = await request('/rest/v1/case_playlist_items?select=playlist_id,case_id&limit=2000');
+      const names = new Map((Array.isArray(playlists) ? playlists : []).map(p => [p.id,p.name]));
+      for (const item of (Array.isArray(items) ? items : [])) {
+        if (!names.has(item.playlist_id)) continue;
+        if (!libraryPlaylists.has(item.case_id)) libraryPlaylists.set(item.case_id, new Set());
+        libraryPlaylists.get(item.case_id).add(names.get(item.playlist_id));
+      }
+    } catch (err) { console.warn('Optional playlist labels unavailable:', err); }
+    const topics = [...new Set(rows.map(c => caseTopic(c)).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    const selector = $('workspaceTopicFilter');
+    const selected = selector.value;
+    selector.replaceChildren(new Option('All topics','all'));
+    topics.forEach(t => selector.add(new Option(t,t)));
+    selector.value = topics.includes(selected) ? selected : 'all';
+  }
+  function caseTopic(c) {
+    const d = libraryDetails.get(c.id) || {};
+    const value = d.clinicalTopic || d.clinical_topic || d.topic || d.category || d.specialty || '';
+    return typeof value === 'string' ? value.trim() : '';
+  }
+  function caseDetail(c, keys) {
+    const d = libraryDetails.get(c.id) || {};
+    for (const k of keys) if (typeof d[k] === 'string' && d[k].trim()) return d[k].trim();
+    return '';
+  }
+
   async function loadCases() {
     if (!token || !user) {
       throw Error('Sign in first.');
@@ -1302,6 +1368,7 @@ async function run(fn) {
     }
 
     await loadPlaylists();
+    await refreshLibraryDetails(rows);
 
 const searchText = (
   $('workspaceCaseSearch')?.value || ''
@@ -1310,6 +1377,7 @@ const searchText = (
 const statusFilter =
   $('workspaceStatusFilter')?.value || 'all';
 
+const topicFilter = $('workspaceTopicFilter').value;
 const chosen = rows.filter(c => {
 
   const hasAccess =
@@ -1330,7 +1398,8 @@ const chosen = rows.filter(c => {
   return (
     hasAccess &&
     matchesSearch &&
-    matchesStatus
+    matchesStatus &&
+    (topicFilter === 'all' || caseTopic(c) === topicFilter)
   );
 
 });
@@ -1341,25 +1410,19 @@ const chosen = rows.filter(c => {
     $('listTitle').textContent =
       view === 'mine' ? 'My Cases' : 'Shared With Me';
 
-const sortedCases = [...chosen].sort((a, b) => {
-
-  const statusOrder = {
-    published: 0,
-    draft: 1
-  };
-
-  const aOrder = statusOrder[a.status] ?? 2;
-  const bOrder = statusOrder[b.status] ?? 2;
-
-  if (aOrder !== bOrder) {
-    return aOrder - bOrder;
-  }
-
-  return String(a.title || '').localeCompare(
-    String(b.title || '')
-  );
-
+const sortMode = $('workspaceSort')?.value || 'updated_desc';
+const titleCompare = (a,b) => String(a.title || '').localeCompare(String(b.title || ''));
+const time = c => { const n = Date.parse(c.updated_at || ''); return Number.isFinite(n) ? n : 0; };
+const sortedCases = [...chosen].sort((a,b) => {
+  if (sortMode === 'title_asc') return titleCompare(a,b);
+  if (sortMode === 'title_desc') return titleCompare(b,a);
+  if (sortMode === 'updated_asc') return time(a)-time(b) || titleCompare(a,b);
+  if (sortMode === 'status') return (a.status === 'published' ? 0 : 1) - (b.status === 'published' ? 0 : 1) || titleCompare(a,b);
+  return time(b)-time(a) || titleCompare(a,b);
 });
+$('workspaceFilterCount').textContent = chosen.length + ' of ' + rows.filter(c =>
+  view === 'mine' ? c.owner_id === user.id : c.owner_id !== user.id && myCollaborations.has(c.id)
+).length + ' cases shown';
 
 for (const c of sortedCases) {
 
@@ -1377,7 +1440,7 @@ summary.style.fontWeight = '600';
 summary.style.fontSize = '1rem';
 summary.style.padding = '6px 0';
 
-summary.textContent = c.title || 'Untitled case';
+summary.textContent = (c.status === 'published' ? 'Published · ' : 'Draft · ') + (c.title || 'Untitled case');
 
 card.appendChild(summary);
 
@@ -1387,6 +1450,10 @@ card.appendChild(summary);
           ? 'Owned by you'
           : 'Shared by another faculty account'),
         make('p', 'Your access: ' + role),
+        make('p', 'Clinical topic: ' + (caseTopic(c) || 'Not specified')),
+        make('p', 'Author: ' + (caseDetail(c, ['author','caseAuthor','createdByName']) || 'Not specified')),
+        make('p', 'Institution: ' + (caseDetail(c, ['institution','organization','affiliation']) || 'Not specified')),
+        make('p', 'Playlists: ' + ([...(libraryPlaylists.get(c.id) || [])].join(', ') || 'None visible')),
         make(
           'small',
           'Updated: ' +
@@ -2530,23 +2597,34 @@ validatedDraft = null;
 
 // =====================================
 
-// STEP 76A: Receive unsaved case data only from the authenticated editor iframe.
+// Step 76: Preview data stays in the authenticated Workspace and its iframe.
+let pendingLearnerPreview = null;
 window.addEventListener('message', event => {
-  const frame = $('caseEditorFrame');
-  if (event.origin !== window.location.origin ||
-      event.source !== frame.contentWindow ||
-      event.data?.type !== 'emersion-preview-request') return;
-  if (!token || !user || !activeDraft || saveBusy || revisionConflict) {
-    say('Preview unavailable. Open an accessible draft first.');
-    return;
-  }
-  const caseData = event.data.caseData;
-  if (!caseData || typeof caseData !== 'object' || Array.isArray(caseData)) {
-    say('Preview request contained invalid case data.');
-    return;
-  }
-  say('Preview data received for: ' + String(caseData.displayTitle || 'Untitled case'));
-  frame.contentWindow.postMessage({type:'emersion-preview-received'}, window.location.origin);
+  const editor = $('caseEditorFrame');
+  if(event.origin !== location.origin || event.source !== editor.contentWindow || event.data?.type !== 'emersion-preview-request')return;
+  if(!token || !user || !activeDraft || saveBusy || revisionConflict){say('Preview unavailable. Open an accessible draft first.');return;}
+  const d=event.data.caseData;
+  if(!d || typeof d !== 'object' || Array.isArray(d)){say('Invalid preview data.');return;}
+  pendingLearnerPreview=structuredClone(d);
+  const preview=$('learnerPreviewFrame');
+  $('learnerPreviewPanel').classList.remove('hidden');
+  $('learnerPreviewStatus').textContent='Loading learner simulation...';
+  preview.src='app.html?faculty_preview=1';
+  editor.contentWindow.postMessage({type:'emersion-preview-received'},location.origin);
+  $('learnerPreviewPanel').scrollIntoView({block:'start'});
+});
+window.addEventListener('message',event=>{
+  const frame=$('learnerPreviewFrame');
+  if(event.origin!==location.origin || event.source!==frame.contentWindow || event.data?.type!=='emersion-preview-ready')return;
+  if(!token || !user || !activeDraft || !pendingLearnerPreview)return;
+  frame.contentWindow.postMessage({type:'emersion-preview-case',caseData:pendingLearnerPreview},location.origin);
+  $('learnerPreviewStatus').textContent='Faculty preview active. Analytics disabled.';
+});
+$('closeLearnerPreview').addEventListener('click',()=>{
+  $('learnerPreviewFrame').src='about:blank';
+  $('learnerPreviewPanel').classList.add('hidden');
+  pendingLearnerPreview=null;
+  $('editorPanel').scrollIntoView({block:'start'});
 });
 // SAVE DRAFT FROM FACULTY WORKSPACE
 // =====================================
@@ -3395,6 +3473,15 @@ $('workspaceStatusFilter').addEventListener(
   'change',
   () => run(loadCases)
 );
+$('workspaceSort').addEventListener('change', () => run(loadCases));
+$('workspaceTopicFilter').addEventListener('change', () => run(loadCases));
+$('clearWorkspaceFilters').addEventListener('click', () => {
+  $('workspaceCaseSearch').value='';
+  $('workspaceStatusFilter').value='all';
+  $('workspaceSort').value='updated_desc';
+  $('workspaceTopicFilter').value='all';
+  run(loadCases);
+});
   
   document.querySelectorAll('[data-view]').forEach(button =>
     button.addEventListener('click', () =>
