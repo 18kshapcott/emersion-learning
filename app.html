@@ -227,6 +227,13 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
 
   </div>
 
+  <div class="mt-4">
+    <label for="learningPlaylist" class="mb-1.5 block text-sm font-semibold text-slate-300">Learning playlist (optional)</label>
+    <select id="learningPlaylist" onchange="filterCases()" class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-white">
+      <option value="">All published cases</option>
+    </select>
+    <p id="learningPlaylistStatus" class="mt-1 text-xs text-slate-400" role="status" aria-live="polite"></p>
+  </div>
   <!-- Case and learner information -->
   <div
     class="mt-5 rounded-xl border border-slate-700 bg-slate-950/50 p-4"
@@ -381,6 +388,40 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
 const SUPABASE_LEARNER_CASES_URL =
   "https://cfyewxesbxvvixnwxzoc.supabase.co/functions/v1/learner-cases";
 
+const PLAYLIST_SUPABASE_BASE = 'https://cfyewxesbxvvixnwxzoc.supabase.co';
+const PLAYLIST_PUBLISHABLE_KEY = 'sb_publishable_RxzHBW53F3iyCzdTZXjEMA_dmjbricX';
+const publicPlaylistCases = new Map();
+async function playlistRpc(name, args = {}) {
+  const response = await fetch(PLAYLIST_SUPABASE_BASE + '/rest/v1/rpc/' + name, {
+    method:'POST', cache:'no-store',
+    headers:{apikey:PLAYLIST_PUBLISHABLE_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify(args)
+  });
+  if (!response.ok) throw Error('Playlist request failed (' + response.status + ')');
+  return response.json();
+}
+async function loadPublicPlaylists() {
+  const select = document.getElementById('learningPlaylist');
+  const status = document.getElementById('learningPlaylistStatus');
+  if (!select) return;
+  try {
+    const list = await playlistRpc('list_public_learning_playlists');
+    select.replaceChildren();
+    const all = document.createElement('option'); all.value=''; all.textContent='All published cases';select.append(all);
+    publicPlaylistCases.clear();
+    for (const p of list) {
+      const rows = await playlistRpc('list_public_learning_playlist_cases', {p_playlist_id:p.playlist_id});
+      publicPlaylistCases.set(p.playlist_id,new Set(rows.map(r=>String(r.case_id))));
+      const opt=document.createElement('option'); opt.value=p.playlist_id;opt.textContent=p.playlist_name;select.append(opt);
+    }
+    status.textContent = list.length ? 'Choose a collection or browse all cases.' : 'No public playlists yet. All published cases remain available.';
+    filterCases();
+  } catch(error) {
+    select.value='';
+    status.textContent='Playlists are temporarily unavailable. Browse all published cases.';
+    filterCases();
+  }
+}
 const ANALYTICS_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbzV4e6cjz07rPUaNshQ62KDYT3OEFg-BAQRF3joAgbS2MoulvVIcotjUMG5iSpkbPSteA/exec";
 
@@ -976,7 +1017,7 @@ const criticalElementOptions = [
     ]
   },
 
-  { group: "Additional Pharmacy Labs", items: ["upcr", "cystatinC", "ck", "lactate", "procalcitonin", "tsat", "pth", "antiXa", "vancomycin", "lithium", "valproicAcid"] },,
+  { group: "Additional Pharmacy Labs", items: ["upcr", "cystatinC", "ck", "lactate", "procalcitonin", "tsat", "pth", "antiXa", "vancomycin", "lithium", "valproicAcid"] },
   { group: "Specialty Labs and Microbiology", items: ["phosphorus", "ionizedCalcium", "serumOsmolality", "urineOsmolality", "urineSodium", "betaHydroxybutyrate", "anionGap", "vbg", "abg", "fibrinogen", "ammonia", "lipase", "tacrolimus", "cyclosporine", "phenytoin", "carbamazepine", "theophylline", "acetaminophen", "salicylate", "urineCulture", "sputumCulture", "woundCulture", "susceptibility"] },
   { group: "Endocrine, Renal, ID and Pharmacogenomics", items: ["freeT4", "freeT3", "tpoAb", "trab", "morningCortisol", "acth", "aldosterone", "renin", "urineAlbumin", "urineProtein24h", "urineCreatinine", "urinePotassium", "urineChloride", "serumKetones", "quantHcg", "antiHbs", "antiHbc", "hcvViralLoad", "hivViralLoad", "cd4", "anc", "reticulocyte", "haptoglobin", "dat", "g6pd", "cyp2c19", "cyp2d6", "cyp2c9", "vkorc1", "hlab5701", "hlab1502", "hlaa3101", "tpmt", "nudt15", "dpyd", "slco1b1"] },
   { group: "Nutrition, Renal and Immunology", items: ["urineCalcium", "urineCalcium24h", "fena", "feurea", "serumUrea", "urineUreaNitrogen", "prealbumin", "zinc", "copper", "ceruloplasmin", "vitaminA", "vitaminE", "thiamine", "mma", "homocysteine", "freeLightChains", "spep", "upep", "igg", "iga", "igm", "c3", "c4", "antiDsDna", "ana"] },
@@ -1337,6 +1378,7 @@ async function loadCasesFromServer() {
     );
 
     init();
+    filterCases();
 
   } catch (error) {
     console.error(
@@ -1347,6 +1389,7 @@ async function loadCasesFromServer() {
     // Never fall back to unpublished cases.
     cases.splice(0, cases.length);
     init();
+    filterCases();
 
     alert(
       "Published cases could not be loaded. " +
@@ -1372,8 +1415,11 @@ function filterCases() {
       "diseaseStateFilter"
     )?.value || "";
 
+  const selectedPlaylist = document.getElementById('learningPlaylist')?.value || '';
+  const allowedPlaylistCases = selectedPlaylist ? publicPlaylistCases.get(selectedPlaylist) : null;
   const filteredCases =
     cases.filter(caseRecord => {
+      if (selectedPlaylist && (!allowedPlaylistCases || !allowedPlaylistCases.has(String(caseRecord.id)))) return false;
 
       const caseTags =
         Array.isArray(caseRecord.tags)
@@ -6937,6 +6983,8 @@ sessionData.missedCritical =
           element
         );
 
+      if (normalizedExpectedElement === 'interview' &&
+          Object.values(currentCase.interviewFactors || {}).some(f => f?.scoring)) return false;
       return (
         !normalizedCollectedCriticalElements.has(
           normalizedExpectedElement
@@ -7073,10 +7121,31 @@ const studentAnswers = dxArray;
 
   });
   
+// Question-specific scoring is opt-in. Legacy cases continue using
+// the original general interview critical element.
+const scoredInterviewFactors = Object.entries(currentCase.interviewFactors || {})
+  .filter(([, factor]) => factor && typeof factor === 'object' && factor.scoring);
+const useQuestionScoring = scoredInterviewFactors.length > 0;
+scoredInterviewFactors.forEach(([key, factor]) => {
+  const points = Number(factor.scoring.points);
+  if (!Number.isInteger(points) || points <= 0) return;
+  const collected = (sessionData.requestedInterviewFactors || []).includes(key);
+  const label = factor.question || key;
+  const feedback = factor.scoring.feedback || '';
+  totalPossible += points;
+  if (collected) score += points;
+  (collected ? criticalHits : criticalMisses).push(`
+    <div class="${collected ? 'bg-green-900' : 'bg-red-900'} p-2 rounded mt-1">
+      <strong>${collected ? 'Collected' : 'Missed'} interview: ${escapeFacultyHtml(label)}
+      ${collected ? '(+' + points + ')' : ''}</strong><br>
+      ${escapeFacultyHtml(feedback)}
+    </div>`);
+});
 Object.entries(
   currentCase.criticalElements || {}
 )
   .forEach(([element, data]) => {
+    if (useQuestionScoring && normalizeCriticalElementKey(element) === 'interview') return;
 
     const normalizedExpectedElement =
       normalizeCriticalElementKey(
@@ -9873,6 +9942,7 @@ let queryStyle = "focused";
 if (queryCount > 20) queryStyle = "shotgun";
 else if (queryCount > 12) queryStyle = "moderate";
 loadCasesFromServer();
+loadPublicPlaylists();
 enableQueryEnterKey();
 
 </script>
