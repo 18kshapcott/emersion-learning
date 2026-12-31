@@ -2115,26 +2115,6 @@ addSection('General Patient Responses', [
     ['Acceptable Diagnoses', d.diagnoses]
   ]);
 
-const interviewRows = Object.entries(
-  d.interviewFactors || {}
-).map(([key, factor]) => [
-  factor.question || key,
-  factor.response || '',
-  Array.isArray(factor.keywords)
-    ? factor.keywords.join(', ')
-    : ''
-]);
-
-addTableSection(
-  'Patient Interview',
-  ['Question', 'Patient Response', 'Matching Keywords'],
-  interviewRows
-);
-
-addSection('General Patient Responses', [
-  ['Patient Responses', d.patientResponses]
-]);
-
   addSection('Teaching Materials', [
     ['Hints', d.hints],
     ['Teaching Pearls', d.teachingPearls],
