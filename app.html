@@ -384,6 +384,8 @@ class="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-600 bg
 </div>
 <script>
 
+// Step 76: Faculty-only isolated preview. Never query public library or send analytics.
+const facultyPreviewMode = new URLSearchParams(location.search).get('faculty_preview') === '1' && window.parent !== window;
 // Supabase published learner cases
 const SUPABASE_LEARNER_CASES_URL =
   "https://cfyewxesbxvvixnwxzoc.supabase.co/functions/v1/learner-cases";
@@ -7456,7 +7458,7 @@ const payload = {
 console.log("PAYLOAD OBJECT:", payload);
 console.log("PAYLOAD JSON:", JSON.stringify(payload));
 
-fetch(
+if (!facultyPreviewMode) fetch(
   ANALYTICS_SCRIPT_URL,
   {
     method: "POST",
@@ -9868,6 +9870,7 @@ function previewCase() {
   `;
 }
 function sendToServer(data) {
+  if (facultyPreviewMode) return;
 
   fetch(
     ANALYTICS_SCRIPT_URL,
@@ -9941,8 +9944,32 @@ const queryCount = sessionData.queries?.length || 0;
 let queryStyle = "focused";
 if (queryCount > 20) queryStyle = "shotgun";
 else if (queryCount > 12) queryStyle = "moderate";
-loadCasesFromServer();
-loadPublicPlaylists();
+if (facultyPreviewMode) {
+  // Do not load public cases, do not request any draft from Supabase.
+  document.getElementById('learningPlaylist')?.closest('div')?.classList.add('hidden');
+  const name=document.getElementById('studentName');
+  if(name) name.value='Faculty preview';
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin || event.source!==window.parent || event.data?.type!=='emersion-preview-case')return;
+    const d=event.data.caseData;
+    if(!d || typeof d!=='object' || Array.isArray(d))return;
+    const previewCase=structuredClone(d);
+    previewCase.id='faculty-preview';
+    previewCase.displayTitle=previewCase.displayTitle || 'Untitled preview';
+    cases.splice(0,cases.length,previewCase);
+    init();
+    filterCases();
+    document.getElementById('caseSelect').value='faculty-preview';
+    const badge=document.createElement('p');
+    badge.textContent='FACULTY PREVIEW: Not saved or recorded in analytics';
+    badge.className='rounded-lg border border-emerald-500 bg-emerald-950 p-3 text-emerald-200 font-semibold';
+    document.getElementById('caseIntro').prepend(badge);
+  });
+  window.parent.postMessage({type:'emersion-preview-ready'},location.origin);
+} else {
+  loadCasesFromServer();
+  loadPublicPlaylists();
+}
 enableQueryEnterKey();
 
 </script>
