@@ -13186,14 +13186,88 @@ window.addEventListener('message', event => {
   const output=document.getElementById('aiEditRequestReview');
   output.replaceChildren();output.classList.remove('hidden');
   if (!event.data.success) {output.textContent='AI suggestion unavailable: '+(event.data.error || 'Unknown error');return;}
-  const suggestion=event.data.suggestion || {};
-  const heading=document.createElement('strong');heading.textContent='AI suggestion (review only, not applied)';output.append(heading);
-  for (const [label,value] of [['Proposed content',suggestion.proposedContent],['Rationale',suggestion.rationale],['Consistency checks',suggestion.consistencyChecks],['Faculty review notes',suggestion.facultyReviewNotes]]) {
-    if (value == null) continue;
-    const h=document.createElement('h4');h.textContent=label;
-    const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';pre.textContent=typeof value==='string'?value:JSON.stringify(value,null,2);
-    output.append(h,pre);
+ const suggestion = event.data.suggestion || {};
+
+const heading = document.createElement('strong');
+heading.textContent = 'AI Suggestion for Faculty Review';
+output.appendChild(heading);
+
+function addSuggestionSection(title, content) {
+  if (
+    content == null ||
+    content === '' ||
+    (Array.isArray(content) && content.length === 0)
+  ) {
+    return;
   }
+
+  const section = document.createElement('section');
+  section.style.marginTop = '18px';
+
+  const h = document.createElement('h3');
+  h.textContent = title;
+  h.style.fontWeight = '600';
+  h.style.fontSize = '16px';
+  h.style.marginBottom = '8px';
+
+  section.appendChild(h);
+
+  if (Array.isArray(content)) {
+    const list = document.createElement('ul');
+    list.style.paddingLeft = '22px';
+    list.style.listStyleType = 'disc';
+
+    content.forEach(item => {
+      const li = document.createElement('li');
+      li.style.marginBottom = '6px';
+      li.textContent = typeof item === 'string'
+        ? item
+        : JSON.stringify(item);
+
+      list.appendChild(li);
+    });
+
+    section.appendChild(list);
+  } else {
+    const text = document.createElement('div');
+    text.style.whiteSpace = 'pre-wrap';
+    text.style.lineHeight = '1.6';
+    text.textContent = String(content);
+
+    section.appendChild(text);
+  }
+
+  output.appendChild(section);
+}
+
+addSuggestionSection(
+  'Suggested Revision',
+  suggestion.proposedContent
+);
+
+addSuggestionSection(
+  'Why This Change Helps',
+  suggestion.rationale
+);
+
+addSuggestionSection(
+  'Consistency Checks',
+  suggestion.consistencyChecks
+);
+
+addSuggestionSection(
+  'Faculty Review Notes',
+  suggestion.facultyReviewNotes
+);
+
+const notice = document.createElement('p');
+notice.textContent =
+  'AI-generated suggestion. Review for clinical accuracy before incorporating into your case. No changes have been applied.';
+notice.style.marginTop = '20px';
+notice.style.fontSize = '13px';
+notice.style.opacity = '0.8';
+
+output.appendChild(notice);
 });
 function clearAiEditRequest() {
   document.getElementById('aiEditSection').value = '';
