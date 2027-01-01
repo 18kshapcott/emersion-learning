@@ -1592,12 +1592,16 @@ Facilitation guidance:
     <div id="aiApplyControls" class="hidden mt-3 rounded-lg border border-emerald-700/50 bg-emerald-950/20 p-3 space-y-3">
       <label for="aiApplyTarget" class="block text-sm font-semibold">Apply suggested wording to</label>
       <select id="aiApplyTarget" class="w-full rounded bg-slate-900 border border-slate-600 p-2"></select>
-      <p class="text-xs text-slate-300">Only the selected text field changes. Structured medication, lab, and scoring records must be edited manually.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <label class="block text-sm">Current content<textarea id="aiCurrentPreview" readonly class="w-full min-h-32 rounded bg-slate-950 border border-slate-600 p-2 mt-1"></textarea></label>
+        <label class="block text-sm">Proposed content (review and edit)<textarea id="aiProposedPreview" class="w-full min-h-32 rounded bg-slate-950 border border-slate-600 p-2 mt-1"></textarea></label>
+      </div>
+      <p class="text-xs text-slate-300">For structured records, select one existing row and one field. The AI's prose is a starting point, not a verified medication dose, lab value, or score. Review and enter the exact replacement before applying.</p>
       <div class="flex flex-wrap gap-2"><button type="button" id="aiApplyButton" class="emersion-button emersion-button-faculty" onclick="applyAiSuggestion()">Apply Suggestion</button><button type="button" id="aiUndoButton" class="emersion-button emersion-button-secondary" onclick="undoAiSuggestion()" disabled>Undo Apply</button></div>
       <p id="aiApplyStatus" class="text-sm text-emerald-200" role="status" aria-live="polite"></p>
     </div>
     <div id="aiEditRequestReview" class="hidden rounded-lg border border-slate-500 bg-slate-900 p-3 text-sm" role="status" aria-live="polite"></div>
-    <p class="text-sm text-slate-300">Step 75A only: no AI request is sent and no case fields are changed. Suggestion generation and approval come in later steps.</p>
+    <p class="text-sm text-slate-300">AI suggestions are review-only until you explicitly apply them. Changes are not saved until Save Draft.</p>
   </div>
 </section>
 
@@ -13175,39 +13179,80 @@ function resetAiApply(clearUndo=true) {
  document.getElementById('aiApplyControls')?.classList.add('hidden');
  if(clearUndo) {aiApplyUndo=null;document.getElementById('aiUndoButton').disabled=true;}
 }
+function aiTargetsForSection(section) {
+ const targets=[];
+ for(const [id,label] of aiTextTargets[section]||[]) {
+   const el=document.getElementById(id);
+   if(el && 'value' in el) targets.push({el,label});
+ }
+ const groups={
+  medications:[['#homeMedsContainer > div',[['.homeMedName','Name'],['.homeMedDose','Dose'],['.homeMedRoute','Route'],['.homeMedFreq','Frequency'],['.homeMedDuration','Duration']],'Home medication'],['#inpatientMedsContainer > div',[['.medName','Name'],['.medDose','Dose'],['.medRoute','Route'],['.medTime','Time']],'Inpatient medication']],
+  labs:[['#labsContainer > div',[['.labValue','Result / history']],'Laboratory']],
+  history:[['#interviewContainer > div',[['.interviewKey','Question'],['.interviewValue','Response'],['.interviewKeywords','Keywords'],['.interviewFeedback','Feedback']],'Interview']],
+  scoring:[['#criticalContainer > div',[['.criticalPoints','Points'],['.criticalValue','Feedback']],'Critical element'],['#interviewContainer > div',[['.interviewPoints','Interview points'],['.interviewFeedback','Interview feedback']],'Interview']],
+  assessment:[['.problemRow',[['.secPlan','Treatment plan'],['.secMonitor','Monitoring']],'Secondary problem']]
+ };
+ for(const [rowSelector,fields,groupLabel] of groups[section]||[]) {
+   document.querySelectorAll(rowSelector).forEach((row,index)=>{
+     for(const [selector,label] of fields) {
+       const el=row.querySelector(selector);
+       if(el && 'value' in el && !el.disabled) targets.push({el,label:`${groupLabel} ${index+1}: ${label}`});
+     }
+   });
+ }
+ return targets;
+}
+let aiTargetMap=new Map();
+function updateAiComparison() {
+ const key=document.getElementById('aiApplyTarget').value;
+ const target=aiTargetMap.get(key);
+ document.getElementById('aiCurrentPreview').value=target?.el?.isConnected ? target.el.value : '';
+}
 function showAiApply(section,suggestion) {
  resetAiApply();
  if(typeof suggestion.proposedContent!=='string' || !suggestion.proposedContent.trim()) return;
  const select=document.getElementById('aiApplyTarget');select.replaceChildren();
- for(const [id,label] of aiTextTargets[section] || []) if(document.getElementById(id)) select.add(new Option(label,id));
+ aiTargetMap=new Map();
+ aiTargetsForSection(section).forEach((target,index)=>{
+   const key=String(index);aiTargetMap.set(key,target);select.add(new Option(target.label,key));
+ });
  if(!select.options.length) return;
  aiCurrentSuggestion={section,text:suggestion.proposedContent.trim()};
  document.getElementById('aiApplyControls').classList.remove('hidden');
- document.getElementById('aiApplyStatus').textContent='Review the suggestion and select the correct destination before applying.';
+ document.getElementById('aiProposedPreview').value=aiCurrentSuggestion.text;
+ select.onchange=updateAiComparison;
+ updateAiComparison();
+ document.getElementById('aiApplyStatus').textContent='Compare the existing and proposed values. Edit the proposal before applying, especially for structured records.';
 }
 function applyAiSuggestion() {
  const status=document.getElementById('aiApplyStatus');
- const targetId=document.getElementById('aiApplyTarget').value;
- if(!aiCurrentSuggestion || !(aiTextTargets[aiCurrentSuggestion.section]||[]).some(([id])=>id===targetId)) {status.textContent='Choose a supported field.';return;}
- const field=document.getElementById(targetId);
- if(!field || !('value' in field)) return;
- if(!confirm('Replace the current '+document.getElementById('aiApplyTarget').selectedOptions[0].text+' with this AI suggestion? You can undo before saving.')) return;
- aiApplyUndo={id:targetId,previous:field.value,applied:aiCurrentSuggestion.text};
- field.value=aiCurrentSuggestion.text;
+ const target=aiTargetMap.get(document.getElementById('aiApplyTarget').value);
+ const field=target?.el;
+ if(!aiCurrentSuggestion || !field?.isConnected || !('value' in field)) {status.textContent='Choose an available field.';return;}
+ const proposal=document.getElementById('aiProposedPreview').value;
+ if(!proposal.trim()) {status.textContent='Enter a proposed value before applying.';return;}
+ if(field.value!==document.getElementById('aiCurrentPreview').value) {status.textContent='Current content changed. Comparison refreshed; review again before applying.';updateAiComparison();return;}
+ if(field.classList.contains('criticalPoints') || field.classList.contains('interviewPoints')) {
+   if(!/^\d+(?:\.\d+)?$/.test(proposal.trim()) || !Number.isFinite(Number(proposal)) || Number(proposal)<0) {status.textContent='Points must be a nonnegative number.';return;}
+ }
+ if(!confirm('Replace '+target.label+' with the reviewed proposed content? Save Draft remains separate.')) return;
+ aiApplyUndo={field,previous:field.value,applied:proposal};
+ field.value=proposal;
  field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
  document.getElementById('aiUndoButton').disabled=false;
- status.textContent='Applied to the selected field. Review and Save Draft separately.';
+ updateAiComparison();
+ status.textContent='Applied to one field. Review the case and Save Draft separately.';
  field.focus();
 }
 function undoAiSuggestion() {
  const status=document.getElementById('aiApplyStatus');
  if(!aiApplyUndo) return;
- const field=document.getElementById(aiApplyUndo.id);
- if(!field || field.value!==aiApplyUndo.applied) {status.textContent='The field changed since applying. Undo was stopped to protect your edits.';return;}
- field.value=aiApplyUndo.previous;
+ const {field,previous,applied}=aiApplyUndo;
+ if(!field.isConnected || field.value!==applied) {status.textContent='Field changed since applying; undo stopped to protect edits.';return;}
+ field.value=previous;
  field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
  aiApplyUndo=null;document.getElementById('aiUndoButton').disabled=true;
- status.textContent='Previous field value restored.';
+ updateAiComparison();status.textContent='Previous field value restored.';
 }
 let aiEditPendingId = null;
 function reviewAiEditRequest() {
