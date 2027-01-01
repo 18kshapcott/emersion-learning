@@ -1589,6 +1589,13 @@ Facilitation guidance:
       <button type="button" id="aiEditReviewRequest" class="emersion-button emersion-button-faculty" onclick="reviewAiEditRequest()">Review request</button>
       <button type="button" class="emersion-button emersion-button-faculty" onclick="clearAiEditRequest()">Clear</button>
     </div>
+    <div id="aiApplyControls" class="hidden mt-3 rounded-lg border border-emerald-700/50 bg-emerald-950/20 p-3 space-y-3">
+      <label for="aiApplyTarget" class="block text-sm font-semibold">Apply suggested wording to</label>
+      <select id="aiApplyTarget" class="w-full rounded bg-slate-900 border border-slate-600 p-2"></select>
+      <p class="text-xs text-slate-300">Only the selected text field changes. Structured medication, lab, and scoring records must be edited manually.</p>
+      <div class="flex flex-wrap gap-2"><button type="button" id="aiApplyButton" class="emersion-button emersion-button-faculty" onclick="applyAiSuggestion()">Apply Suggestion</button><button type="button" id="aiUndoButton" class="emersion-button emersion-button-secondary" onclick="undoAiSuggestion()" disabled>Undo Apply</button></div>
+      <p id="aiApplyStatus" class="text-sm text-emerald-200" role="status" aria-live="polite"></p>
+    </div>
     <div id="aiEditRequestReview" class="hidden rounded-lg border border-slate-500 bg-slate-900 p-3 text-sm" role="status" aria-live="polite"></div>
     <p class="text-sm text-slate-300">Step 75A only: no AI request is sent and no case fields are changed. Suggestion generation and approval come in later steps.</p>
   </div>
@@ -13153,6 +13160,55 @@ window.addEventListener('message', (event) => {
 // Step 76: Send unsaved case snapshot to authenticated Faculty Workspace.
 
 // Step 75A: local request review only. Does not mutate case data.
+let aiCurrentSuggestion = null;
+let aiApplyUndo = null;
+const aiTextTargets = {
+ patient:[['newIntro','Case introduction'],['newCC','Chief complaint'],['newName','Patient name']],
+ history:[['newHPI','History of present illness'],['newFH','Family history'],['newPMH','Past medical history'],['newAdherenceResponse','Medication adherence response'],['newDietResponse','Diet response']],
+ medications:[['newAdherenceResponse','Medication adherence response']],
+ labs:[['newCXRReport','Chest X-ray report'],['newPE','Physical examination notes']],
+ assessment:[['newFacultyNotes','Faculty notes'],['primaryPlanExpected','Primary plan recommendations'],['primaryMonitorExpected','Primary monitoring recommendations']],
+ scoring:[]
+};
+function resetAiApply(clearUndo=true) {
+ aiCurrentSuggestion=null;
+ document.getElementById('aiApplyControls')?.classList.add('hidden');
+ if(clearUndo) {aiApplyUndo=null;document.getElementById('aiUndoButton').disabled=true;}
+}
+function showAiApply(section,suggestion) {
+ resetAiApply();
+ if(typeof suggestion.proposedContent!=='string' || !suggestion.proposedContent.trim()) return;
+ const select=document.getElementById('aiApplyTarget');select.replaceChildren();
+ for(const [id,label] of aiTextTargets[section] || []) if(document.getElementById(id)) select.add(new Option(label,id));
+ if(!select.options.length) return;
+ aiCurrentSuggestion={section,text:suggestion.proposedContent.trim()};
+ document.getElementById('aiApplyControls').classList.remove('hidden');
+ document.getElementById('aiApplyStatus').textContent='Review the suggestion and select the correct destination before applying.';
+}
+function applyAiSuggestion() {
+ const status=document.getElementById('aiApplyStatus');
+ const targetId=document.getElementById('aiApplyTarget').value;
+ if(!aiCurrentSuggestion || !(aiTextTargets[aiCurrentSuggestion.section]||[]).some(([id])=>id===targetId)) {status.textContent='Choose a supported field.';return;}
+ const field=document.getElementById(targetId);
+ if(!field || !('value' in field)) return;
+ if(!confirm('Replace the current '+document.getElementById('aiApplyTarget').selectedOptions[0].text+' with this AI suggestion? You can undo before saving.')) return;
+ aiApplyUndo={id:targetId,previous:field.value,applied:aiCurrentSuggestion.text};
+ field.value=aiCurrentSuggestion.text;
+ field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
+ document.getElementById('aiUndoButton').disabled=false;
+ status.textContent='Applied to the selected field. Review and Save Draft separately.';
+ field.focus();
+}
+function undoAiSuggestion() {
+ const status=document.getElementById('aiApplyStatus');
+ if(!aiApplyUndo) return;
+ const field=document.getElementById(aiApplyUndo.id);
+ if(!field || field.value!==aiApplyUndo.applied) {status.textContent='The field changed since applying. Undo was stopped to protect your edits.';return;}
+ field.value=aiApplyUndo.previous;
+ field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));
+ aiApplyUndo=null;document.getElementById('aiUndoButton').disabled=true;
+ status.textContent='Previous field value restored.';
+}
 let aiEditPendingId = null;
 function reviewAiEditRequest() {
   const section = document.getElementById('aiEditSection').value;
@@ -13163,6 +13219,7 @@ function reviewAiEditRequest() {
   if (!draftBridgeLoaded || window.parent === window) {output.textContent='Open this editor through Faculty Workspace.';return;}
   if (aiEditPendingId) {output.textContent='Please wait for the current suggestion.';return;}
   try {
+    resetAiApply();
     const c = collectCaseDraft();
     const fields = {
       patient:['name','age','gender','race','address','setting','chiefComplaint','intro'],
@@ -13187,6 +13244,7 @@ window.addEventListener('message', event => {
   output.replaceChildren();output.classList.remove('hidden');
   if (!event.data.success) {output.textContent='AI suggestion unavailable: '+(event.data.error || 'Unknown error');return;}
  const suggestion = event.data.suggestion || {};
+showAiApply(document.getElementById('aiEditSection').value,suggestion);
 
 const heading = document.createElement('strong');
 heading.textContent = 'AI Suggestion for Faculty Review';
@@ -13270,6 +13328,7 @@ notice.style.opacity = '0.8';
 output.appendChild(notice);
 });
 function clearAiEditRequest() {
+  resetAiApply();
   document.getElementById('aiEditSection').value = '';
   document.getElementById('aiEditInstruction').value = '';
   const output = document.getElementById('aiEditRequestReview');
