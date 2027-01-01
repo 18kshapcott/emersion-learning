@@ -2505,6 +2505,32 @@ updatePublishingReview();
   }
 }
   
+
+// Step 75B: authenticated AI suggestions; never send session credentials to iframe.
+let aiEditInFlight = false;
+window.addEventListener('message', async event => {
+  const frame = document.getElementById('caseEditorFrame');
+  if (event.source !== frame?.contentWindow || event.origin !== location.origin || event.data?.type !== 'emersion-ai-edit-request') return;
+  const {requestId, section, instruction, context} = event.data;
+  const reply = result => frame.contentWindow?.postMessage({type:'emersion-ai-edit-result',requestId,...result},location.origin);
+  if (aiEditInFlight) return reply({success:false,error:'An AI request is already in progress.'});
+  if (!token || !user || !activeDraft?.versionId) return reply({success:false,error:'Open a case while signed in as approved faculty.'});
+  if (!['patient','history','medications','labs','assessment','scoring'].includes(section) || typeof instruction !== 'string' || !instruction.trim() || instruction.length > 2000) return reply({success:false,error:'Invalid editing request.'});
+  const payload = {action:'edit_case_section',section,instruction:instruction.trim(),context};
+  if (JSON.stringify(payload).length > 9500) return reply({success:false,error:'The selected section is too large. Shorten the request or case context.'});
+  aiEditInFlight = true;
+  const versionId = activeDraft.versionId;
+  try {
+    const response = await fetch('https://emersion-ai-development.18kshapcott.workers.dev', {
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (activeDraft?.versionId !== versionId) return;
+    reply(response.ok && result.success ? {success:true,suggestion:result.suggestion} : {success:false,error:result.error || 'AI request failed (HTTP '+response.status+').'});
+  } catch(error) { if(activeDraft?.versionId===versionId) reply({success:false,error:error.message || 'AI request failed.'}); }
+  finally {aiEditInFlight=false;}
+});
+
   window.addEventListener('message', async event => {
     const frame = $('caseEditorFrame');
 
