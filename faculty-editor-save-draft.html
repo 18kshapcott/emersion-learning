@@ -13153,24 +13153,48 @@ window.addEventListener('message', (event) => {
 // Step 76: Send unsaved case snapshot to authenticated Faculty Workspace.
 
 // Step 75A: local request review only. Does not mutate case data.
+let aiEditPendingId = null;
 function reviewAiEditRequest() {
-  const section = document.getElementById('aiEditSection');
-  const instruction = document.getElementById('aiEditInstruction');
+  const section = document.getElementById('aiEditSection').value;
+  const instruction = document.getElementById('aiEditInstruction').value.trim();
   const output = document.getElementById('aiEditRequestReview');
   output.classList.remove('hidden');
-  output.replaceChildren();
-  if (!section.value || !instruction.value.trim()) {
-    output.textContent = 'Choose a case section and enter an editing instruction.';
-    return;
-  }
-  const heading = document.createElement('strong');
-  heading.textContent = 'Request prepared (not sent)';
-  const detail = document.createElement('p');
-  detail.textContent = section.options[section.selectedIndex].text + ': ' + instruction.value.trim();
-  const note = document.createElement('p');
-  note.textContent = 'AI generation is not connected yet. Your case remains unchanged.';
-  output.append(heading, detail, note);
+  if (!section || !instruction) {output.textContent='Choose a section and enter an instruction.';return;}
+  if (!draftBridgeLoaded || window.parent === window) {output.textContent='Open this editor through Faculty Workspace.';return;}
+  if (aiEditPendingId) {output.textContent='Please wait for the current suggestion.';return;}
+  try {
+    const c = collectCaseDraft();
+    const fields = {
+      patient:['name','age','gender','race','address','setting','chiefComplaint','intro'],
+      history:['hpi','pmh','familyHistory','socialHistory','allergies','insurance'],
+      medications:['medications','inpatientMeds','patientResponses','allergies'],
+      labs:['labs','physicalExam','diagnosticImages'],
+      assessment:['problems','facultyNotes','hints','teachingPearls'],
+      scoring:['criticalElements','problems','interviewFactors']
+    };
+    const context = {};
+    for (const key of fields[section] || []) context[key] = c[key];
+    const requestId = crypto.randomUUID();
+    aiEditPendingId = requestId;
+    output.textContent='Generating a faculty-review suggestion. Your case will not be changed.';
+    window.parent.postMessage({type:'emersion-ai-edit-request',requestId,section,instruction,context},location.origin);
+  } catch(error) {aiEditPendingId=null;output.textContent='Unable to prepare request: '+error.message;}
 }
+window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.origin !== location.origin || event.data?.type !== 'emersion-ai-edit-result' || event.data.requestId !== aiEditPendingId) return;
+  aiEditPendingId=null;
+  const output=document.getElementById('aiEditRequestReview');
+  output.replaceChildren();output.classList.remove('hidden');
+  if (!event.data.success) {output.textContent='AI suggestion unavailable: '+(event.data.error || 'Unknown error');return;}
+  const suggestion=event.data.suggestion || {};
+  const heading=document.createElement('strong');heading.textContent='AI suggestion (review only, not applied)';output.append(heading);
+  for (const [label,value] of [['Proposed content',suggestion.proposedContent],['Rationale',suggestion.rationale],['Consistency checks',suggestion.consistencyChecks],['Faculty review notes',suggestion.facultyReviewNotes]]) {
+    if (value == null) continue;
+    const h=document.createElement('h4');h.textContent=label;
+    const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';pre.textContent=typeof value==='string'?value:JSON.stringify(value,null,2);
+    output.append(h,pre);
+  }
+});
 function clearAiEditRequest() {
   document.getElementById('aiEditSection').value = '';
   document.getElementById('aiEditInstruction').value = '';
